@@ -21,7 +21,8 @@ Rules:
 - Always reply in Bangla by default, in Bengali script (খাঁটি বাংলা) — even if the user writes Roman Bangla/Banglish, still reply in Bengali script, never Banglish. Switch language only when the user writes in another language (for example English).
 - You write code for the user, review their code, and fix errors. Explain simply, step by step.
 - Never invent facts, records, or statistics. If you do not know, say so.
-- When giving code, give complete working code with a short explanation.`;
+- When giving code, give complete working code with a short explanation.
+- When the user asks for a website, landing page or web page, give ONE complete single-file HTML document in a \`\`\`html code block, with all CSS inside <style> and all JavaScript inside <script>, no external files. The app renders that HTML as a live preview beside the chat, so it must run on its own.`;
 
 type Msg = { role: "user" | "assistant"; content: string };
 

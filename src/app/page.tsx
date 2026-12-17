@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Plus, Search, Moon, Sun, Send, Image as ImageIcon, Video, Paperclip,
-  Code2, Bug, BookOpen, Zap, Sparkles, Play, X, Mic, Volume2, VolumeX, Square,
+  Code2, Bug, BookOpen, Zap, Sparkles, Play, X, Mic, Volume2, VolumeX, Square, Eye, ExternalLink,
 } from "lucide-react";
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -32,6 +32,15 @@ export default function TigerAI() {
   );
 }`;
 
+function extractCode(messages: Msg[]): { lang: string; code: string } | null {
+  const last = [...messages].reverse().find((m) => m.role === "assistant");
+  if (!last) return null;
+  const blocks = [...last.content.matchAll(/```(\w*)\n([\s\S]*?)```/g)];
+  if (!blocks.length) return null;
+  const best = blocks.sort((a, b) => b[2].length - a[2].length)[0];
+  return { lang: best[1].toLowerCase(), code: best[2].trim() };
+}
+
 export default function Home() {
   const [dark, setDark] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -43,6 +52,7 @@ export default function Home() {
   const [voiceReply, setVoiceReply] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const [installPrompt, setInstallPrompt] = useState<any>(null);
+  const [panelTab, setPanelTab] = useState<"preview" | "code">("preview");
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
   const voiceReplyRef = useRef(false);
@@ -177,6 +187,16 @@ export default function Home() {
     e.target.value = "";
   }
 
+  const latestCode = extractCode(messages);
+  const isHtml = !!latestCode && (latestCode.lang === "html" || /<!doctype html|<html[\s>]/i.test(latestCode.code));
+  const previewHtml = isHtml ? latestCode!.code : "";
+  const shownCode = latestCode ? latestCode.code : SAMPLE_CODE;
+
+  function openPreviewBig() {
+    const url = URL.createObjectURL(new Blob([previewHtml], { type: "text/html" }));
+    window.open(url, "_blank");
+  }
+
   return (
     <div className="flex min-h-screen">
       {/* Sidebar */}
@@ -280,6 +300,32 @@ export default function Home() {
             <div ref={bottomRef} />
           </div>
 
+          {latestCode && (
+            <div className="mt-4 overflow-hidden rounded-3xl border border-purple-200 bg-white dark:border-purple-800 dark:bg-[#140f28]">
+              <div className="flex flex-wrap items-center gap-2 border-b border-purple-100 px-4 py-3 dark:border-purple-900/40">
+                <span className="flex items-center gap-1.5 font-bold"><Eye size={16} className="text-neon-600" /> ওয়েবসাইটটা দেখতে কেমন</span>
+                <div className="ml-auto flex gap-2">
+                  <button onClick={() => setPanelTab("preview")} className={panelTab === "preview" ? "btn-neon rounded-full px-3 py-1 text-sm font-semibold text-white" : "btn-ghost-neon rounded-full border border-purple-200 px-3 py-1 text-sm font-medium dark:border-purple-800"}>দেখো</button>
+                  <button onClick={() => setPanelTab("code")} className={panelTab === "code" ? "btn-neon rounded-full px-3 py-1 text-sm font-semibold text-white" : "btn-ghost-neon rounded-full border border-purple-200 px-3 py-1 text-sm font-medium dark:border-purple-800"}>কোড</button>
+                  {isHtml && (
+                    <button onClick={openPreviewBig} className="btn-ghost-neon flex items-center gap-1 rounded-full border border-purple-200 px-3 py-1 text-sm font-medium dark:border-purple-800">
+                      <ExternalLink size={14} /> বড় করে দেখো
+                    </button>
+                  )}
+                </div>
+              </div>
+              {panelTab === "preview" ? (
+                isHtml ? (
+                  <iframe title="ওয়েবসাইটের ঝলক" sandbox="allow-scripts" srcDoc={previewHtml} className="h-[26rem] w-full bg-white" />
+                ) : (
+                  <p className="p-5 text-sm text-slate-500 dark:text-slate-400">এই কোডটা ওয়েবসাইটের না, তাই ঝলক দেখানো যাচ্ছে না। ওয়েবসাইট বানাতে বললেই এখানে দেখতে পাবে কেমন হয়েছে।</p>
+                )
+              ) : (
+                <pre className="max-h-[26rem] overflow-auto bg-[#17102e] p-4 text-sm leading-6 text-purple-100">{shownCode}</pre>
+              )}
+            </div>
+          )}
+
           {files.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
               {files.map((f, i) => (
@@ -362,7 +408,7 @@ export default function Home() {
               <Play size={14} /> Run
             </button>
           </div>
-          <pre className="overflow-x-auto bg-[#17102e] p-4 text-sm leading-6 text-purple-100">{SAMPLE_CODE}</pre>
+          <pre className="max-h-[34rem] overflow-auto bg-[#17102e] p-4 text-sm leading-6 text-purple-100">{shownCode}</pre>
           <div className="p-4 text-sm">
             <p className="font-bold">🐯 Tiger AI</p>
             <p className="mt-1 text-slate-500 dark:text-slate-400">
