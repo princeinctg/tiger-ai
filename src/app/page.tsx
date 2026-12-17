@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 
 type Msg = { role: "user" | "assistant"; content: string };
+type Chat = { id: string; title: string; messages: Msg[]; updated: number };
 type Attachment = {
   name: string;
   kind: "image" | "text" | "video";
@@ -52,7 +53,29 @@ function extractCode(messages: Msg[]): { lang: string; code: string } | null {
 
 export default function Home() {
   const [dark, setDark] = useState(false);
-  const [messages, setMessages] = useState<Msg[]>([]);
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [activeId, setActiveId] = useState<string>("");
+  const [showHistory, setShowHistory] = useState(false);
+  const loadedRef = useRef(false);
+  const messages = chats.find((c) => c.id === activeId)?.messages || [];
+  function setMessages(next: Msg[]) {
+    setChats((prev) => {
+      const title = next.find((m) => m.role === "user")?.content.slice(0, 42) || "নতুন কথা";
+      if (!prev.some((c) => c.id === activeId)) {
+        const id = activeId || String(Date.now());
+        return [{ id, title, messages: next, updated: Date.now() }, ...prev];
+      }
+      return prev
+        .map((c) => (c.id === activeId ? { ...c, title, messages: next, updated: Date.now() } : c))
+        .sort((a, b) => b.updated - a.updated);
+    });
+  }
+  function newChat() { stopSpeaking(); setActiveId(String(Date.now())); setShowHistory(false); }
+  function openChat(id: string) { stopSpeaking(); setActiveId(id); setShowHistory(false); }
+  function deleteChat(id: string) {
+    setChats((prev) => prev.filter((c) => c.id !== id));
+    if (id === activeId) setActiveId(String(Date.now()));
+  }
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [files, setFiles] = useState<Attachment[]>([]);
@@ -69,6 +92,14 @@ export default function Home() {
   const voiceReplyRef = useRef(false);
 
   useEffect(() => {
+    try {
+      const savedChats = JSON.parse(localStorage.getItem("tiger-chats") || "[]");
+      if (Array.isArray(savedChats) && savedChats.length) {
+        setChats(savedChats);
+        setActiveId(savedChats[0].id);
+      } else setActiveId(String(Date.now()));
+    } catch { setActiveId(String(Date.now())); }
+    loadedRef.current = true;
     const saved = localStorage.getItem("tiger-theme");
     const isDark = saved === "dark";
     setDark(isDark);
@@ -83,6 +114,9 @@ export default function Home() {
   }, []);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, loading]);
+  useEffect(() => {
+    if (loadedRef.current) localStorage.setItem("tiger-chats", JSON.stringify(chats.slice(0, 50)));
+  }, [chats]);
 
   function toggleDark() {
     const next = !dark;
@@ -302,24 +336,22 @@ export default function Home() {
   return (
     <div className="flex min-h-screen">
       {/* Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-purple-100 bg-white/70 p-4 dark:border-purple-900/40 dark:bg-[#120d24] lg:flex">
-        <button onClick={() => setMessages([])} className="btn-neon flex items-center justify-center gap-2 rounded-full px-4 py-2.5 font-semibold text-white">
-          <Plus size={18} /> New Chat
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-orange-100 bg-white/70 p-4 dark:border-orange-900/40 dark:bg-[#1c1207] lg:flex">
+        <button onClick={newChat} className="btn-neon flex items-center justify-center gap-2 rounded-full px-4 py-2.5 font-semibold text-white">
+          <Plus size={18} /> নতুন কথা
         </button>
-        <div className="mt-4 flex items-center gap-2 rounded-full border border-purple-100 px-3 py-2 text-sm text-slate-500 dark:border-purple-900/40">
+        <div className="mt-4 flex items-center gap-2 rounded-full border border-orange-100 px-3 py-2 text-sm text-slate-500 dark:border-orange-900/40">
           <Search size={16} /> Search chats…
         </div>
-        {HISTORY.map((g) => (
-          <div key={g.group} className="mt-6">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{g.group}</p>
-            {g.items.map((item) => (
-              <button key={item} onClick={() => send(item)} className="btn-ghost-neon mt-1 block w-full rounded-xl border border-transparent px-3 py-2 text-left text-sm">
-                {item}
-              </button>
-            ))}
+        <p className="mt-6 text-xs font-bold uppercase tracking-wider text-slate-400">আগের কথা</p>
+        {chats.length === 0 && <p className="mt-2 text-sm text-slate-400">এখনো কোনো কথা জমেনি</p>}
+        {chats.map((c) => (
+          <div key={c.id} className="mt-1 flex items-center gap-1">
+            <button onClick={() => openChat(c.id)} className={`btn-ghost-neon block min-w-0 flex-1 truncate rounded-xl border px-3 py-2 text-left text-sm ${c.id === activeId ? "border-orange-300 bg-orange-50 font-semibold dark:border-orange-800 dark:bg-orange-950/40" : "border-transparent"}`}>{c.title}</button>
+            <button onClick={() => deleteChat(c.id)} aria-label="মুছে ফেলো" className="rounded-full p-1.5 text-slate-400 hover:text-red-500"><X size={14} /></button>
           </div>
         ))}
-        <div className="mt-auto rounded-2xl bg-purple-50 p-4 dark:bg-purple-950/40">
+        <div className="mt-auto rounded-2xl bg-orange-50 p-4 dark:bg-orange-950/40">
           <p className="flex items-center gap-2 font-bold"><Sparkles size={16} className="text-neon-600" /> Tiger AI Pro</p>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Unlimited code, faster answer.</p>
           <button className="btn-neon mt-3 w-full rounded-full px-4 py-2 font-semibold text-white">Upgrade</button>
@@ -337,6 +369,7 @@ export default function Home() {
             <span className="text-neon-600">Home</span><span>Features</span><span>Docs</span><span>Pricing</span>
           </nav>
           <div className="flex items-center gap-2">
+            <button onClick={() => setShowHistory(true)} className="btn-ghost-neon rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold dark:border-orange-800 lg:hidden">আগের কথা</button>
             {installPrompt && (
               <button
                 onClick={async () => { installPrompt.prompt(); await installPrompt.userChoice; setInstallPrompt(null); }}
@@ -345,14 +378,14 @@ export default function Home() {
                 অ্যাপ বসাও
               </button>
             )}
-            <button onClick={toggleDark} aria-label="Dark mode toggle" className="btn-ghost-neon rounded-full border border-purple-200 p-2.5 dark:border-purple-800">
+            <button onClick={toggleDark} aria-label="Dark mode toggle" className="btn-ghost-neon rounded-full border border-orange-200 p-2.5 dark:border-orange-800">
               {dark ? <Sun size={18} /> : <Moon size={18} />}
             </button>
           </div>
         </header>
 
         <section className="px-5 text-center">
-          <span className="inline-block rounded-full border border-purple-200 bg-white px-4 py-1.5 text-sm font-semibold text-neon-700 dark:border-purple-800 dark:bg-[#171130] dark:text-neon-400">
+          <span className="inline-block rounded-full border border-orange-200 bg-white px-4 py-1.5 text-sm font-semibold text-neon-700 dark:border-orange-800 dark:bg-[#241708] dark:text-neon-400">
             ✨ One AI for Everything — Code • Chat • Create
           </span>
           <h1 className="mt-4 text-6xl font-black tracking-tight md:text-7xl">
@@ -371,7 +404,7 @@ export default function Home() {
 
         {/* Chat */}
         <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 pb-6 pt-6">
-          <div className="flex-1 space-y-4 overflow-y-auto rounded-3xl border border-purple-100 bg-white p-5 shadow-neon/10 dark:border-purple-900/40 dark:bg-[#140f28]">
+          <div className="flex-1 space-y-4 overflow-y-auto rounded-3xl border border-orange-100 bg-white p-5 shadow-neon/10 dark:border-orange-900/40 dark:bg-[#1a1206]">
             {messages.length === 0 && (
               <div className="flex h-full flex-col items-center justify-center text-center text-slate-400">
                 <span className="text-4xl">🐯</span>
@@ -383,13 +416,13 @@ export default function Home() {
               <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
                 <div className={
                   m.role === "user"
-                    ? "max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-md bg-purple-100 px-4 py-3 dark:bg-purple-900/50"
-                    : "max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-bl-md border border-purple-100 px-4 py-3 dark:border-purple-900/40"
+                    ? "max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-md bg-orange-100 px-4 py-3 dark:bg-orange-900/50"
+                    : "max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-bl-md border border-orange-100 px-4 py-3 dark:border-orange-900/40"
                 }>
                   {m.role === "assistant" && (
                     <p className="mb-1 flex items-center gap-2 text-xs font-bold text-neon-600">
                       🐯 Tiger AI
-                      <button onClick={() => (speaking ? stopSpeaking() : speak(m.content))} aria-label="উত্তর শোনো" className="btn-ghost-neon rounded-full border border-purple-200 p-1 dark:border-purple-800">
+                      <button onClick={() => (speaking ? stopSpeaking() : speak(m.content))} aria-label="উত্তর শোনো" className="btn-ghost-neon rounded-full border border-orange-200 p-1 dark:border-orange-800">
                         {speaking ? <Square size={12} /> : <Volume2 size={12} />}
                       </button>
                     </p>
@@ -403,17 +436,17 @@ export default function Home() {
           </div>
 
           {latestCode && (
-            <div className="mt-4 overflow-hidden rounded-3xl border border-purple-200 bg-white dark:border-purple-800 dark:bg-[#140f28]">
-              <div className="flex flex-wrap items-center gap-2 border-b border-purple-100 px-4 py-3 dark:border-purple-900/40">
+            <div className="mt-4 overflow-hidden rounded-3xl border border-orange-200 bg-white dark:border-orange-800 dark:bg-[#1a1206]">
+              <div className="flex flex-wrap items-center gap-2 border-b border-orange-100 px-4 py-3 dark:border-orange-900/40">
                 <span className="flex items-center gap-1.5 font-bold"><Eye size={16} className="text-neon-600" /> ওয়েবসাইটটা দেখতে কেমন</span>
                 <div className="ml-auto flex gap-2">
-                  <button onClick={() => setPanelTab("preview")} className={panelTab === "preview" ? "btn-neon rounded-full px-3 py-1 text-sm font-semibold text-white" : "btn-ghost-neon rounded-full border border-purple-200 px-3 py-1 text-sm font-medium dark:border-purple-800"}>দেখো</button>
-                  <button onClick={() => setPanelTab("code")} className={panelTab === "code" ? "btn-neon rounded-full px-3 py-1 text-sm font-semibold text-white" : "btn-ghost-neon rounded-full border border-purple-200 px-3 py-1 text-sm font-medium dark:border-purple-800"}>কোড</button>
+                  <button onClick={() => setPanelTab("preview")} className={panelTab === "preview" ? "btn-neon rounded-full px-3 py-1 text-sm font-semibold text-white" : "btn-ghost-neon rounded-full border border-orange-200 px-3 py-1 text-sm font-medium dark:border-orange-800"}>দেখো</button>
+                  <button onClick={() => setPanelTab("code")} className={panelTab === "code" ? "btn-neon rounded-full px-3 py-1 text-sm font-semibold text-white" : "btn-ghost-neon rounded-full border border-orange-200 px-3 py-1 text-sm font-medium dark:border-orange-800"}>কোড</button>
                   <button onClick={downloadCode} className="btn-neon flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-white">
                     <Download size={14} /> নামিয়ে নাও
                   </button>
                   {isHtml && (
-                    <button onClick={openPreviewBig} className="btn-ghost-neon flex items-center gap-1 rounded-full border border-purple-200 px-3 py-1 text-sm font-medium dark:border-purple-800">
+                    <button onClick={openPreviewBig} className="btn-ghost-neon flex items-center gap-1 rounded-full border border-orange-200 px-3 py-1 text-sm font-medium dark:border-orange-800">
                       <ExternalLink size={14} /> বড় করে দেখো
                     </button>
                   )}
@@ -426,7 +459,7 @@ export default function Home() {
                   <p className="p-5 text-sm text-slate-500 dark:text-slate-400">এই কোডটা ওয়েবসাইটের না, তাই ঝলক দেখানো যাচ্ছে না। ওয়েবসাইট বানাতে বললেই এখানে দেখতে পাবে কেমন হয়েছে।</p>
                 )
               ) : (
-                <pre className="max-h-[26rem] overflow-auto bg-[#17102e] p-4 text-sm leading-6 text-purple-100">{shownCode}</pre>
+                <pre className="max-h-[26rem] overflow-auto bg-[#1f1405] p-4 text-sm leading-6 text-orange-100">{shownCode}</pre>
               )}
             </div>
           )}
@@ -434,7 +467,7 @@ export default function Home() {
           {files.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
               {files.map((f, i) => (
-                <span key={i} className="flex items-center gap-1.5 rounded-full bg-purple-100 py-1 pl-1 pr-3 text-xs font-semibold dark:bg-purple-900/50">
+                <span key={i} className="flex items-center gap-1.5 rounded-full bg-orange-100 py-1 pl-1 pr-3 text-xs font-semibold dark:bg-orange-900/50">
                   {f.kind === "image" && f.data ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={`data:${f.mimeType};base64,${f.data}`} alt="" className="h-6 w-6 rounded-full object-cover" />
@@ -448,7 +481,7 @@ export default function Home() {
             </div>
           )}
 
-          <div className="mt-4 rounded-3xl border border-purple-200 bg-white p-3 dark:border-purple-800 dark:bg-[#140f28]">
+          <div className="mt-4 rounded-3xl border border-orange-200 bg-white p-3 dark:border-orange-800 dark:bg-[#1a1206]">
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -458,28 +491,28 @@ export default function Home() {
               className="w-full resize-none bg-transparent px-2 py-1 outline-none"
             />
             <div className="flex flex-wrap items-center gap-2">
-              <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800">
+              <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800">
                 <ImageIcon size={16} /> ছবি
                 <input type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
               </label>
-              <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800">
+              <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800">
                 <Video size={16} /> ভিডিও
                 <input type="file" accept="video/*" multiple className="hidden" onChange={onFiles} />
               </label>
-              <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800">
+              <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800">
                 <Paperclip size={16} /> ফাইল
                 <input type="file" multiple className="hidden" onChange={onFiles} />
               </label>
               <button
                 onClick={toggleListening}
-                className={listening ? "btn-neon flex animate-pulse items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-white" : "btn-ghost-neon flex items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800"}
+                className={listening ? "btn-neon flex animate-pulse items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-white" : "btn-ghost-neon flex items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800"}
                 aria-label="কথা বলো"
               >
                 <Mic size={16} /> {listening ? "শুনছি… থামাতে চাপ দাও" : "কথা বলো"}
               </button>
               <button
                 onClick={toggleVoiceReply}
-                className="btn-ghost-neon flex items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800"
+                className="btn-ghost-neon flex items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800"
                 aria-label="কণ্ঠে উত্তর"
               >
                 {voiceReply ? <Volume2 size={16} /> : <VolumeX size={16} />}
@@ -487,13 +520,13 @@ export default function Home() {
               </button>
               <button
                 onClick={() => setResearch(!research)}
-                className={research ? "btn-neon flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-white" : "btn-ghost-neon flex items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800"}
+                className={research ? "btn-neon flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-white" : "btn-ghost-neon flex items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800"}
                 aria-label="ব্রাউজার গবেষণা"
               >
                 <Globe size={16} /> {research ? "গবেষণা চালু" : "গবেষণা"}
               </button>
               {speaking && (
-                <button onClick={stopSpeaking} className="btn-ghost-neon flex items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800" aria-label="বলা থামাও">
+                <button onClick={stopSpeaking} className="btn-ghost-neon flex items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800" aria-label="বলা থামাও">
                   <Square size={14} /> বলা থামাও
                 </button>
               )}
@@ -507,7 +540,7 @@ export default function Home() {
 
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             {SUGGESTIONS.map((s) => (
-              <button key={s.label} onClick={() => send(s.label)} className="btn-ghost-neon flex items-center gap-2 rounded-full border border-purple-200 bg-white px-4 py-2 text-sm font-medium dark:border-purple-800 dark:bg-[#140f28]">
+              <button key={s.label} onClick={() => send(s.label)} className="btn-ghost-neon flex items-center gap-2 rounded-full border border-orange-200 bg-white px-4 py-2 text-sm font-medium dark:border-orange-800 dark:bg-[#1a1206]">
                 <s.icon size={16} className="text-neon-600" /> {s.label}
               </button>
             ))}
@@ -515,10 +548,26 @@ export default function Home() {
         </section>
       </main>
 
+      {showHistory && (
+        <div className="fixed inset-0 z-50 bg-black/40 lg:hidden" onClick={() => setShowHistory(false)}>
+          <div className="h-full w-72 overflow-y-auto bg-white p-4 dark:bg-[#1c1207]" onClick={(e) => e.stopPropagation()}>
+            <button onClick={newChat} className="btn-neon flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 font-semibold text-white"><Plus size={18} /> নতুন কথা</button>
+            <p className="mt-5 text-xs font-bold uppercase tracking-wider text-slate-400">আগের কথা</p>
+            {chats.length === 0 && <p className="mt-2 text-sm text-slate-400">এখনো কোনো কথা জমেনি</p>}
+            {chats.map((c) => (
+              <div key={c.id} className="mt-1 flex items-center gap-1">
+                <button onClick={() => openChat(c.id)} className={`btn-ghost-neon block min-w-0 flex-1 truncate rounded-xl border px-3 py-2 text-left text-sm ${c.id === activeId ? "border-orange-300 bg-orange-50 font-semibold dark:border-orange-800 dark:bg-orange-950/40" : "border-transparent"}`}>{c.title}</button>
+                <button onClick={() => deleteChat(c.id)} aria-label="মুছে ফেলো" className="rounded-full p-1.5 text-slate-400 hover:text-red-500"><X size={14} /></button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Right code panel */}
       <aside className="hidden w-[26rem] shrink-0 flex-col p-5 xl:flex">
-        <div className="overflow-hidden rounded-3xl border border-purple-100 bg-white shadow-lg dark:border-purple-900/40 dark:bg-[#120d24]">
-          <div className="flex items-center gap-2 border-b border-purple-100 px-4 py-3 dark:border-purple-900/40">
+        <div className="overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-lg dark:border-orange-900/40 dark:bg-[#1c1207]">
+          <div className="flex items-center gap-2 border-b border-orange-100 px-4 py-3 dark:border-orange-900/40">
             <span className="h-3 w-3 rounded-full bg-red-400" />
             <span className="h-3 w-3 rounded-full bg-yellow-400" />
             <span className="h-3 w-3 rounded-full bg-green-400" />
@@ -527,7 +576,7 @@ export default function Home() {
               <Play size={14} /> Run
             </button>
           </div>
-          <pre className="max-h-[34rem] overflow-auto bg-[#17102e] p-4 text-sm leading-6 text-purple-100">{shownCode}</pre>
+          <pre className="max-h-[34rem] overflow-auto bg-[#1f1405] p-4 text-sm leading-6 text-orange-100">{shownCode}</pre>
           <div className="p-4 text-sm">
             <p className="font-bold">🐯 Tiger AI</p>
             <p className="mt-1 text-slate-500 dark:text-slate-400">

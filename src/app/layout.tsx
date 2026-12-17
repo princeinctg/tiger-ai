@@ -9,12 +9,12 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Tiger AI", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#7c3aed" };
+export const viewport: Viewport = { themeColor: "#ea580c" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="bg-[#faf8ff] text-slate-900 antialiased dark:bg-[#0d0a1a] dark:text-slate-100">
+      <body className="bg-[#fffaf0] text-slate-900 antialiased dark:bg-[#140d04] dark:text-slate-100">
         {children}
       </body>
     </html>
