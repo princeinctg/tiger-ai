@@ -142,6 +142,26 @@ export default function Home() {
   const [showConnect, setShowConnect] = useState(false);
   const [connectMsg, setConnectMsg] = useState<Record<string, string>>({});
   const [connectTokens, setConnectTokens] = useState<Record<string, string>>({});
+  const [customName, setCustomName] = useState("");
+  const [customUrl, setCustomUrl] = useState("");
+  const [customKey, setCustomKey] = useState("");
+  const [customMsg, setCustomMsg] = useState("");
+  const [customList, setCustomList] = useState<any[]>(() => {
+    try { return JSON.parse(localStorage.getItem("tiger-custom-connectors") || "[]"); } catch { return []; }
+  });
+  function saveCustom() {
+    if (!customName.trim() || !customUrl.trim()) { setCustomMsg("নাম আর API ঠিকানা দাও"); return; }
+    const next = [...customList, { name: customName.trim(), url: customUrl.trim(), key: customKey.trim() }];
+    setCustomList(next);
+    localStorage.setItem("tiger-custom-connectors", JSON.stringify(next));
+    setCustomName(""); setCustomUrl(""); setCustomKey("");
+    setCustomMsg("✅ যুক্ত হয়ে গেছে!");
+  }
+  function removeCustom(i: number) {
+    const next = customList.filter((_, j) => j !== i);
+    setCustomList(next);
+    localStorage.setItem("tiger-custom-connectors", JSON.stringify(next));
+  }
   async function connectService(service: string) {
     const token = (connectTokens[service] || "").trim();
     if (!token) { setConnectMsg({ ...connectMsg, [service]: "আগে চাবি বসাও" }); return; }
@@ -1012,6 +1032,15 @@ export default function Home() {
                   ["render", "🎨 Render", "https://dashboard.render.com/u/settings#api-keys"],
                   ["stripe", "💳 Stripe", "https://dashboard.stripe.com/apikeys"],
                   ["supabase", "⚡ Supabase", "https://supabase.com/dashboard/account/tokens"],
+                  ["gmail", "✉️ Gmail", "https://console.cloud.google.com/apis/credentials"],
+                  ["drive", "📁 Google Drive", "https://console.cloud.google.com/apis/credentials"],
+                  ["calendar", "📅 Google Calendar", "https://console.cloud.google.com/apis/credentials"],
+                  ["facebook", "📘 Facebook", "https://developers.facebook.com/apps"],
+                  ["instagram", "📸 Instagram", "https://developers.facebook.com/apps"],
+                  ["spotify", "🎵 Spotify", "https://developer.spotify.com/dashboard"],
+                  ["dropbox", "📦 Dropbox", "https://www.dropbox.com/developers/apps"],
+                  ["canva", "🎨 Canva", "https://www.canva.com/developers/integrations"],
+                  ["zoom", "📹 Zoom", "https://marketplace.zoom.us/develop/create"],
                 ] as const
               ).map(([key, label, link]) => (
                 <div key={key} className="rounded-2xl border border-orange-100 p-3 dark:border-orange-900/40">
@@ -1024,6 +1053,21 @@ export default function Home() {
                     <button onClick={() => connectService(key)} className="btn-neon rounded-full px-4 py-2 text-sm font-semibold text-white">যুক্ত করো</button>
                   </div>
                   {connectMsg[key] && <p className="mt-1 text-sm font-medium">{connectMsg[key]}</p>}
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 rounded-2xl border border-dashed border-orange-300 p-4 dark:border-orange-800">
+              <p className="font-bold">🔌 নিজের সেবা যুক্ত করো (Custom)</p>
+              <p className="mt-1 text-sm text-slate-500">যেকোনো অ্যাপ/ওয়েবসাইটের API ঠিকানা আর চাবি বসালে Tiger AI সেটা ব্যবহার করতে পারবে।</p>
+              <input value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="সেবার নাম, যেমন আমার দোকান" className="mt-3 w-full rounded-2xl border border-orange-200 px-3 py-2 text-sm outline-none focus:border-orange-400 dark:border-orange-800 dark:bg-[#1a1206]" />
+              <input value={customUrl} onChange={(e) => setCustomUrl(e.target.value)} placeholder="API ঠিকানা https://…" className="mt-2 w-full rounded-2xl border border-orange-200 px-3 py-2 text-sm outline-none focus:border-orange-400 dark:border-orange-800 dark:bg-[#1a1206]" />
+              <input type="password" value={customKey} onChange={(e) => setCustomKey(e.target.value)} placeholder="API চাবি" className="mt-2 w-full rounded-2xl border border-orange-200 px-3 py-2 text-sm outline-none focus:border-orange-400 dark:border-orange-800 dark:bg-[#1a1206]" />
+              <button onClick={saveCustom} className="btn-neon mt-3 rounded-full px-5 py-2 text-sm font-bold text-white">যুক্ত করো</button>
+              {customMsg && <p className="mt-2 text-sm font-medium">{customMsg}</p>}
+              {customList.map((c: any, i: number) => (
+                <div key={i} className="mt-2 flex items-center gap-2 rounded-2xl bg-orange-50 px-3 py-2 text-sm dark:bg-orange-950/40">
+                  <span className="min-w-0 flex-1 truncate font-semibold">✅ {c.name}</span>
+                  <button onClick={() => removeCustom(i)} className="font-semibold text-red-500">মুছো</button>
                 </div>
               ))}
             </div>
