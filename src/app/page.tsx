@@ -3,10 +3,19 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Plus, Search, Moon, Sun, Send, Image as ImageIcon, Video, Paperclip,
-  Code2, Bug, BookOpen, Zap, Sparkles, Play, X, Mic, Volume2, VolumeX, Square, Eye, ExternalLink,
+  Code2, Bug, BookOpen, Zap, Sparkles, Play, X, Mic, Volume2, VolumeX, Square, Eye, ExternalLink, Download, Globe,
 } from "lucide-react";
 
 type Msg = { role: "user" | "assistant"; content: string };
+type Attachment = {
+  name: string;
+  kind: "image" | "text" | "video";
+  mimeType: string;
+  data?: string; // base64, images only
+  text?: string; // text/code files only
+};
+
+const TEXT_EXT = /\.(txt|md|js|jsx|ts|tsx|py|json|html|css|java|c|cpp|php|sql|csv|xml|yml|yaml)$/i;
 
 const HISTORY = [
   { group: "Today", items: ["E-commerce API banaw", "React bug fix koro", "Portfolio website Next.js e"] },
@@ -46,13 +55,15 @@ export default function Home() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [files, setFiles] = useState<string[]>([]);
+  const [files, setFiles] = useState<Attachment[]>([]);
+  const [fileError, setFileError] = useState("");
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [voiceReply, setVoiceReply] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [panelTab, setPanelTab] = useState<"preview" | "code">("preview");
+  const [research, setResearch] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
   const voiceReplyRef = useRef(false);
@@ -156,17 +167,28 @@ export default function Home() {
   }
 
   async function send(text?: string) {
-    const content = (text ?? input).trim();
-    if (!content || loading) return;
-    const next: Msg[] = [...messages, { role: "user", content }];
+    const typed = (text ?? input).trim();
+    const attachments = text ? [] : files;
+    if ((!typed && attachments.length === 0) || loading) return;
+    const content = typed || "এই ছবি/ফাইলটা ভালো করে দেখে বাংলায় বুঝিয়ে বলো।";
+    const shown = attachments.length
+      ? `${content}\n📎 ${attachments.map((a) => a.name).join(", ")}`
+      : content;
+    const next: Msg[] = [...messages, { role: "user", content: shown }];
     setMessages(next);
     setInput("");
+    setFiles([]);
+    setFileError("");
     setLoading(true);
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next }),
+        body: JSON.stringify({
+          messages: [...messages, { role: "user", content }],
+          attachments,
+          research,
+        }),
       });
       const data = await res.json();
       const reply = data.reply || data.error || "কিছু একটা ভুল হয়েছে, আবার চেষ্টা করো।";
@@ -181,16 +203,73 @@ export default function Home() {
     }
   }
 
-  function onFiles(e: React.ChangeEvent<HTMLInputElement>) {
-    const names = Array.from(e.target.files || []).map((f) => f.name);
-    setFiles((prev) => [...prev, ...names]);
+  async function onFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files || []);
     e.target.value = "";
+    setFileError("");
+    const added: Attachment[] = [];
+    for (const f of picked) {
+      if (files.length + added.length >= 4) {
+        setFileError("একবারে সর্বোচ্চ ৪টা ফাইল দেওয়া যাবে।");
+        break;
+      }
+      if (f.type.startsWith("image/")) {
+        if (f.size > 4 * 1024 * 1024) {
+          setFileError(`"${f.name}" ছবিটা বেশি বড় — ৪ MB-এর নিচের ছবি দাও।`);
+          continue;
+        }
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(f);
+        }).catch(() => "");
+        if (dataUrl) {
+          added.push({ name: f.name, kind: "image", mimeType: f.type, data: dataUrl.split(",")[1] });
+        }
+      } else if (f.type.startsWith("video/")) {
+        if (f.size > 10 * 1024 * 1024) {
+          setFileError(`"${f.name}" ভিডিওটা বেশি বড় — ১০ MB-এর নিচের ছোট ভিডিও দাও।`);
+          continue;
+        }
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(f);
+        }).catch(() => "");
+        if (dataUrl) {
+          added.push({ name: f.name, kind: "video", mimeType: f.type, data: dataUrl.split(",")[1] });
+        }
+      } else if (f.type.startsWith("text/") || TEXT_EXT.test(f.name)) {
+        if (f.size > 512 * 1024) {
+          setFileError(`"${f.name}" ফাইলটা বেশি বড় — ছোট কোড/লেখার ফাইল দাও।`);
+          continue;
+        }
+        const text = (await f.text().catch(() => "")).slice(0, 30000);
+        if (text) added.push({ name: f.name, kind: "text", mimeType: f.type || "text/plain", text });
+      } else {
+        setFileError("PDF এখনো পড়তে পারি না — ছবি, ছোট ভিডিও, কোড বা লেখার ফাইল দাও।");
+      }
+    }
+    if (added.length) setFiles((prev) => [...prev, ...added].slice(0, 4));
   }
 
   const latestCode = extractCode(messages);
   const isHtml = !!latestCode && (latestCode.lang === "html" || /<!doctype html|<html[\s>]/i.test(latestCode.code));
   const previewHtml = isHtml ? latestCode!.code : "";
   const shownCode = latestCode ? latestCode.code : SAMPLE_CODE;
+
+  function downloadCode() {
+    if (!latestCode) return;
+    const ext = isHtml ? "html" : latestCode.lang || "txt";
+    const url = URL.createObjectURL(new Blob([latestCode.code], { type: "text/plain;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = isHtml ? "tiger-ai-website.html" : `tiger-ai-code.${ext}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   function openPreviewBig() {
     const url = URL.createObjectURL(new Blob([previewHtml], { type: "text/html" }));
@@ -307,6 +386,9 @@ export default function Home() {
                 <div className="ml-auto flex gap-2">
                   <button onClick={() => setPanelTab("preview")} className={panelTab === "preview" ? "btn-neon rounded-full px-3 py-1 text-sm font-semibold text-white" : "btn-ghost-neon rounded-full border border-purple-200 px-3 py-1 text-sm font-medium dark:border-purple-800"}>দেখো</button>
                   <button onClick={() => setPanelTab("code")} className={panelTab === "code" ? "btn-neon rounded-full px-3 py-1 text-sm font-semibold text-white" : "btn-ghost-neon rounded-full border border-purple-200 px-3 py-1 text-sm font-medium dark:border-purple-800"}>কোড</button>
+                  <button onClick={downloadCode} className="btn-neon flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-white">
+                    <Download size={14} /> নামিয়ে নাও
+                  </button>
                   {isHtml && (
                     <button onClick={openPreviewBig} className="btn-ghost-neon flex items-center gap-1 rounded-full border border-purple-200 px-3 py-1 text-sm font-medium dark:border-purple-800">
                       <ExternalLink size={14} /> বড় করে দেখো
@@ -329,9 +411,15 @@ export default function Home() {
           {files.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
               {files.map((f, i) => (
-                <span key={i} className="flex items-center gap-1 rounded-full bg-purple-100 px-3 py-1 text-xs font-semibold dark:bg-purple-900/50">
-                  {f}
-                  <button onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label="Remove file"><X size={12} /></button>
+                <span key={i} className="flex items-center gap-1.5 rounded-full bg-purple-100 py-1 pl-1 pr-3 text-xs font-semibold dark:bg-purple-900/50">
+                  {f.kind === "image" && f.data ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={`data:${f.mimeType};base64,${f.data}`} alt="" className="h-6 w-6 rounded-full object-cover" />
+                  ) : (
+                    <Paperclip size={12} className="ml-1.5" />
+                  )}
+                  {f.name}
+                  <button onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label="ফাইল বাদ দাও"><X size={12} /></button>
                 </span>
               ))}
             </div>
@@ -348,15 +436,15 @@ export default function Home() {
             />
             <div className="flex flex-wrap items-center gap-2">
               <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800">
-                <ImageIcon size={16} /> Image
+                <ImageIcon size={16} /> ছবি
                 <input type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
               </label>
               <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800">
-                <Video size={16} /> Video
+                <Video size={16} /> ভিডিও
                 <input type="file" accept="video/*" multiple className="hidden" onChange={onFiles} />
               </label>
               <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800">
-                <Paperclip size={16} /> File
+                <Paperclip size={16} /> ফাইল
                 <input type="file" multiple className="hidden" onChange={onFiles} />
               </label>
               <button
@@ -374,6 +462,13 @@ export default function Home() {
                 {voiceReply ? <Volume2 size={16} /> : <VolumeX size={16} />}
                 {voiceReply ? "কণ্ঠে উত্তর চালু" : "কণ্ঠে উত্তর বন্ধ"}
               </button>
+              <button
+                onClick={() => setResearch(!research)}
+                className={research ? "btn-neon flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-white" : "btn-ghost-neon flex items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800"}
+                aria-label="ব্রাউজার গবেষণা"
+              >
+                <Globe size={16} /> {research ? "গবেষণা চালু" : "গবেষণা"}
+              </button>
               {speaking && (
                 <button onClick={stopSpeaking} className="btn-ghost-neon flex items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800" aria-label="বলা থামাও">
                   <Square size={14} /> বলা থামাও
@@ -384,6 +479,7 @@ export default function Home() {
               </button>
             </div>
             {voiceError && <p className="px-2 pt-2 text-sm font-medium text-red-500">{voiceError}</p>}
+            {fileError && <p className="px-2 pt-2 text-sm font-medium text-red-500">{fileError}</p>}
           </div>
 
           <div className="mt-4 flex flex-wrap justify-center gap-2">
