@@ -272,16 +272,7 @@ export default function Home() {
       if (voiceReplyRef.current) speak(reply);
     } catch {
       const reply = "যোগাযোগে সমস্যা হয়েছে, আবার চেষ্টা করো।";
-      setMessages([
-        ...next,
-        {
-          role: "assistant",
-          content: reply,
-          image: data.image?.data
-            ? `data:${data.image.mimeType || "image/png"};base64,${data.image.data}`
-            : undefined,
-        },
-      ]);
+      setMessages([...next, { role: "assistant", content: reply }]);
       if (voiceReplyRef.current) speak(reply);
     } finally {
       setLoading(false);
