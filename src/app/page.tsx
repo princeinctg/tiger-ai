@@ -697,8 +697,8 @@ export default function Home() {
 
       {/* Center */}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between px-5 py-4">
-          <div className="flex items-center gap-2 text-xl font-extrabold">
+        <header className="flex items-center justify-between gap-2 px-3 py-3 sm:px-5 sm:py-4">
+          <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-lg font-extrabold sm:gap-2 sm:text-xl">
             <span className="text-2xl">🐯</span> Tiger <span className="neon-text">AI</span>
           </div>
           <nav className="hidden gap-6 text-sm font-medium md:flex">
@@ -708,14 +708,14 @@ export default function Home() {
             {session?.user ? (
               <span className="flex items-center gap-2">
                 <span className="hidden max-w-[8rem] truncate text-sm font-semibold sm:block">{session.user.name}</span>
-                <button onClick={() => handleSignOut()} className="btn-ghost-neon rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold dark:border-orange-800">বের হও</button>
+                <button onClick={() => handleSignOut()} className="btn-ghost-neon hidden whitespace-nowrap rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold dark:border-orange-800 sm:block">বের হও</button>
               </span>
             ) : (
-              <a href="/login" className="btn-neon rounded-full px-4 py-2 text-sm font-semibold text-white">ঢোকো</a>
+              <a href="/login" className="btn-neon whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-white">ঢোকো</a>
             )}
             <button onClick={() => setShowHistory(true)} className="btn-ghost-neon hidden rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold dark:border-orange-800 sm:block lg:hidden">আগের কথা</button>
             <button onClick={downloadApp} className="btn-neon whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold text-white">
-              🐯📱 অ্যাপ নামাও
+              📱 <span className="hidden min-[420px]:inline">অ্যাপ নামাও</span><span className="min-[420px]:hidden">অ্যাপ</span>
             </button>
             <button onClick={toggleDark} aria-label="Dark mode toggle" className="btn-ghost-neon hidden rounded-full border border-orange-200 p-2.5 dark:border-orange-800 sm:block">
               {dark ? <Sun size={18} /> : <Moon size={18} />}
