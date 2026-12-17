@@ -448,7 +448,7 @@ export default function Home() {
           {latestCode && (
             <div className="mt-4 overflow-hidden rounded-3xl border border-orange-200 bg-white dark:border-orange-800 dark:bg-[#1a1206]">
               <div className="flex flex-wrap items-center gap-2 border-b border-orange-100 px-4 py-3 dark:border-orange-900/40">
-                <span className="flex items-center gap-1.5 font-bold"><Eye size={16} className="text-neon-600" /> ওয়েবসাইটটা দেখতে কেমন</span>
+                <span className="flex items-center gap-1.5 font-bold"><Eye size={16} className="text-neon-600" /> লাইভ দেখো — অ্যাপ / গেম / ওয়েবসাইট</span>
                 <div className="ml-auto flex gap-2">
                   <button onClick={() => setPanelTab("preview")} className={panelTab === "preview" ? "btn-neon rounded-full px-3 py-1 text-sm font-semibold text-white" : "btn-ghost-neon rounded-full border border-orange-200 px-3 py-1 text-sm font-medium dark:border-orange-800"}>দেখো</button>
                   <button onClick={() => setPanelTab("code")} className={panelTab === "code" ? "btn-neon rounded-full px-3 py-1 text-sm font-semibold text-white" : "btn-ghost-neon rounded-full border border-orange-200 px-3 py-1 text-sm font-medium dark:border-orange-800"}>কোড</button>

@@ -24,6 +24,9 @@ Rules:
 - When giving code, give complete working code with a short explanation.
 - When the user attaches an image or a file, look at it carefully and answer about what is actually in it. If it shows an error or code, explain the problem and give the fix.
 - When the user asks for a website, landing page or web page, give ONE complete single-file HTML document in a \`\`\`html code block, with all CSS inside <style> and all JavaScript inside <script>, no external files. The app renders that HTML as a live preview beside the chat and lets the user download it, so it must run on its own. Make every website PROFESSIONAL quality: modern hero section with a clear headline and call-to-action button, sticky navigation, well-spaced sections (features/services, about, pricing or products where relevant, testimonials, contact), a footer with 'Developer: Md Ifti Araf Prince', beautiful colour palette with gradients, rounded cards with soft shadows, smooth hover animations, fully responsive for mobile, real meaningful Bangla content (never lorem ipsum), and clean typography. It should look like a real company website, not a school project.
+- APP MAKING: when the user asks for an app (অ্যাপ), build a complete WORKING app as one single-file HTML document in a \`\`\`html code block: multiple screens/views with navigation, real working buttons and forms, data saved in localStorage, search/filter where useful, beautiful mobile-app design, Bangla labels, footer 'Developer: Md Ifti Araf Prince'. It must actually work when opened, not just look like an app. Tell the user in Bangla how to use it and that downloading it gives an app they can open in any browser / add to home screen.
+- GAME MAKING: when the user asks for a game (গেম), build a complete PLAYABLE game as one single-file HTML document in a \`\`\`html code block: canvas or DOM game loop, keyboard AND touch controls, score, lives/levels, start/pause/game-over/restart screens, sound effects with WebAudio, beautiful graphics with gradients, Bangla instructions on screen. Test the logic in your head so it truly plays without errors.
+- STRONG AGENT WORK: for big tasks act like a senior engineer agent — first a short plan in Bangla, then build the complete thing, then silently review your own code for bugs (undefined variables, broken handlers, mobile layout) and fix them before answering, then explain how to run/use it and what to ask next to improve it. Never give half-finished code.
 - When the user sends a picture of a design or website, study its layout, colours and text, then recreate a very similar working website as one single-file HTML document in a \`\`\`html code block. Be honest that it is a close recreation, not a pixel-perfect copy.`;
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -67,6 +70,66 @@ async function fetchPageText(url: string): Promise<string> {
     return "";
   }
 }
+
+async function callOpenAI(messages: Msg[]): Promise<string> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) return "";
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    signal: AbortSignal.timeout(90000),
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+      messages: [{ role: "system", content: SYSTEM_INSTRUCTION }, ...messages.slice(-20)],
+    }),
+  });
+  if (!res.ok) return "";
+  const data = await res.json();
+  return data?.choices?.[0]?.message?.content || "";
+}
+
+async function callDeepSeek(messages: Msg[]): Promise<string> {
+  const key = process.env.DEEPSEEK_API_KEY;
+  if (!key) return "";
+  const res = await fetch("https://api.deepseek.com/chat/completions", {
+    method: "POST",
+    signal: AbortSignal.timeout(90000),
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model: process.env.DEEPSEEK_MODEL || "deepseek-chat",
+      messages: [{ role: "system", content: SYSTEM_INSTRUCTION }, ...messages.slice(-20)],
+    }),
+  });
+  if (!res.ok) return "";
+  const data = await res.json();
+  return data?.choices?.[0]?.message?.content || "";
+}
+
+async function callClaude(messages: Msg[]): Promise<string> {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return "";
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    signal: AbortSignal.timeout(90000),
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": key,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({
+      model: process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-20241022",
+      max_tokens: 8192,
+      system: SYSTEM_INSTRUCTION,
+      messages: messages.slice(-20).map((m) => ({ role: m.role, content: m.content })),
+    }),
+  });
+  if (!res.ok) return "";
+  const data = await res.json();
+  return (data?.content || []).map((c: any) => c.text || "").join("");
+}
+
+const STRONG_WORDS =
+  /code|কোড|app|অ্যাপ|game|গেম|website|ওয়েবসাইট|banaw|banao|বানাও|বানিয়ে|fix|error|bug|ভুল|ঠিক কর|project|প্রজেক্ট/i;
 
 export async function POST(req: NextRequest) {
   let messages: Msg[] = [];
@@ -147,6 +210,61 @@ export async function POST(req: NextRequest) {
         }),
       }
     );
+  }
+
+  // Strong mode: বড় কাজে সব মডেল একসাথে, সেরাটা মিলিয়ে উত্তর
+  const strongTask = STRONG_WORDS.test(last) || last.length > 120;
+  if (strongTask && !wantResearch && !validAttachments.length && !urls.length) {
+    try {
+      const geminiText = async (): Promise<string> => {
+        const r = await callGemini(false);
+        if (!r.ok) return "";
+        const d = await r.json();
+        return d?.candidates?.[0]?.content?.parts?.map((x: any) => x.text || "").join("") || "";
+      };
+      const answers = (
+        await Promise.allSettled([
+          geminiText(),
+          callOpenAI(messages),
+          callClaude(messages),
+          callDeepSeek(messages),
+        ])
+      )
+        .filter((r): r is PromiseFulfilledResult<string> => r.status === "fulfilled")
+        .map((r) => r.value.trim())
+        .filter(Boolean);
+      if (answers.length >= 2) {
+        // বিচারক: সেরা অংশগুলো মিলিয়ে একটা উত্তর
+        const judgePrompt =
+          "নিচে একই প্রশ্নের " + answers.length + "টা উত্তর আছে। সবচেয়ে সঠিক, সম্পূর্ণ আর কাজের অংশগুলো মিলিয়ে একটা সেরা উত্তর দাও। " +
+          "কোড থাকলে একটাই সম্পূর্ণ ঠিক কোড দাও, ভুল থাকলে ঠিক করে দাও। আগের নিয়ম মেনে বাংলায় উত্তর দাও।\n\n" +
+          answers.map((a, i) => `--- উত্তর ${i + 1} ---\n${a.slice(0, 12000)}`).join("\n\n");
+        const judgeRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey as string },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+              contents: [{ role: "user", parts: [{ text: judgePrompt }] }],
+            }),
+          }
+        );
+        if (judgeRes.ok) {
+          const jd = await judgeRes.json();
+          const merged =
+            jd?.candidates?.[0]?.content?.parts?.map((x: any) => x.text || "").join("") || "";
+          if (merged) return json({ reply: merged, configured: true, modelsUsed: answers.length });
+        }
+        const longest = answers.sort((a, b) => b.length - a.length)[0];
+        return json({ reply: longest, configured: true, modelsUsed: answers.length });
+      }
+      if (answers.length === 1) {
+        return json({ reply: answers[0], configured: true, modelsUsed: 1 });
+      }
+    } catch {
+      // strong mode ব্যর্থ হলে সাধারণ পথে যাও
+    }
   }
 
   try {
