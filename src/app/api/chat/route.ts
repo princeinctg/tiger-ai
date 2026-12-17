@@ -88,7 +88,7 @@ async function callOpenAI(messages: Msg[], userName = ""): Promise<string> {
   if (!key) return "";
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
-    signal: AbortSignal.timeout(90000),
+    signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model: process.env.OPENAI_MODEL || "gpt-4o-mini",
@@ -105,7 +105,7 @@ async function callDeepSeek(messages: Msg[], userName = ""): Promise<string> {
   if (!key) return "";
   const res = await fetch("https://api.deepseek.com/chat/completions", {
     method: "POST",
-    signal: AbortSignal.timeout(90000),
+    signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model: process.env.DEEPSEEK_MODEL || "deepseek-chat",
@@ -122,7 +122,7 @@ async function callClaude(messages: Msg[], userName = ""): Promise<string> {
   if (!key) return "";
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
-    signal: AbortSignal.timeout(90000),
+    signal: AbortSignal.timeout(45000),
     headers: {
       "Content-Type": "application/json",
       "x-api-key": key,
@@ -223,6 +223,7 @@ export async function POST(req: NextRequest) {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemInstruction(userName) }] },
           contents,
+          generationConfig: { thinkingConfig: { thinkingBudget: 0 } },
           ...(withSearch ? { tools: [{ google_search: {} }] } : {}),
         }),
       }
@@ -293,7 +294,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Strong mode: বড় কাজে সব মডেল একসাথে, সেরাটা মিলিয়ে উত্তর
-  const strongTask = STRONG_WORDS.test(last) || last.length > 120;
+  const strongTask = STRONG_WORDS.test(last);
   if (strongTask && !wantResearch && !validAttachments.length && !urls.length) {
     try {
       const geminiText = async (): Promise<string> => {

@@ -69,13 +69,8 @@ function AdBanner({ slot }: { slot?: string }) {
       ((window as any).adsbygoogle = (window as any).adsbygoogle || []).push({});
     } catch {}
   }, [client]);
-  if (!client) {
-    return (
-      <div className="mx-auto my-4 flex h-24 w-full max-w-3xl items-center justify-center rounded-3xl border border-dashed border-orange-300 bg-white/50 px-4 text-center text-sm font-semibold text-slate-400 dark:border-orange-800 dark:bg-white/5">
-        📢 বিজ্ঞাপনের জায়গা — AdSense অনুমোদন পেলে এখানে বিজ্ঞাপন দেখাবে
-      </div>
-    );
-  }
+  // AdSense অনুমোদন পেলে NEXT_PUBLIC_ADSENSE_CLIENT বসালেই বিজ্ঞাপন দেখাবে; এখন লুকানো
+  if (!client) return null;
   return (
     <div className="mx-auto my-4 w-full max-w-3xl overflow-hidden rounded-3xl">
       <ins
