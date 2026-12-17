@@ -229,9 +229,13 @@ export async function POST(req: NextRequest) {
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey as string },
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: last }] }],
+            generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
           }),
         }
       );
+      if (!imgRes.ok) {
+        console.error("Tiger image model failed", imgRes.status, (await imgRes.text()).slice(0, 300));
+      }
       if (imgRes.ok) {
         const imgData = await imgRes.json();
         const parts = imgData?.candidates?.[0]?.content?.parts || [];
