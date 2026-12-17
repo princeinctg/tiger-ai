@@ -873,19 +873,19 @@ export default function Home() {
             />
             <div className="flex flex-wrap items-center gap-2">
               <label title="ক্যামেরা দিয়ে ছবি তোলো" className="btn-ghost-neon flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-orange-200 text-lg dark:border-orange-800">
-                <Camera size=18 />
+                <Camera size={18} />
                 <input type="file" accept="image/*" capture="environment" className="hidden" onChange={onFiles} />
               </label>
               <label title="ছবি দাও" className="btn-ghost-neon flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-orange-200 text-lg dark:border-orange-800">
-                <ImageIcon size=18 />
+                <ImageIcon size={18} />
                 <input type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
               </label>
               <label title="ভিডিও দাও" className="btn-ghost-neon flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-orange-200 text-lg dark:border-orange-800">
-                <Video size=18 />
+                <Video size={18} />
                 <input type="file" accept="video/*" multiple className="hidden" onChange={onFiles} />
               </label>
               <label title="ফাইল বা PDF দাও" className="btn-ghost-neon flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-orange-200 text-lg dark:border-orange-800">
-                <Paperclip size=18 />
+                <Paperclip size={18} />
                 <input type="file" multiple className="hidden" onChange={onFiles} />
               </label>
               <label title="Figma / Penpot ডিজাইন দাও" className="btn-ghost-neon flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-orange-200 text-lg dark:border-orange-800">
