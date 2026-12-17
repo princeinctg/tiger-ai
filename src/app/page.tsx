@@ -67,6 +67,7 @@ export default function Home() {
       const title = next.find((m) => m.role === "user")?.content.slice(0, 42) || "নতুন কথা";
       if (!prev.some((c) => c.id === activeId)) {
         const id = activeId || String(Date.now());
+        if (!activeId) setTimeout(() => setActiveId(id), 0);
         return [{ id, title, messages: next, updated: Date.now() }, ...prev];
       }
       return prev
@@ -133,6 +134,21 @@ export default function Home() {
         setChats([]);
         setActiveId(String(Date.now()));
       }
+      // হিসাবের সঙ্গে জমা কথা আনো
+      fetch("/api/history")
+        .then((r) => r.json())
+        .then((data) => {
+          const cloud = Array.isArray(data.chats) ? data.chats : [];
+          if (cloud.length) {
+            setChats((prev) => {
+              const merged = [...cloud];
+              for (const c of prev) if (!merged.some((x: any) => x.id === c.id)) merged.push(c);
+              return merged.sort((a: any, b: any) => b.updated - a.updated);
+            });
+            setActiveId((prev) => prev || cloud[0].id);
+          }
+        })
+        .catch(() => {});
     } catch {
       setChats([]);
       setActiveId(String(Date.now()));
@@ -161,7 +177,15 @@ export default function Home() {
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, loading]);
   useEffect(() => {
-    if (loadedRef.current && userId) localStorage.setItem(
+    if (loadedRef.current && userId && chats.length) {
+      const t = setTimeout(() => {
+        fetch("/api/history", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chats }),
+        }).catch(() => {});
+      }, 800);
+      localStorage.setItem(
         `tiger-chats-${userId}`,
         JSON.stringify(
           chats.slice(0, 50).map((c) => ({
@@ -170,6 +194,8 @@ export default function Home() {
           }))
         )
       );
+      return () => clearTimeout(t);
+    }
   }, [chats, userId]);
 
   async function handleSignOut() {
