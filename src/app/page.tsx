@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { authClient } from "@/lib/auth-client";
 import {
   Plus, Search, Moon, Sun, Send, Image as ImageIcon, Video, Paperclip,
   Code2, Bug, BookOpen, Zap, Sparkles, Play, X, Mic, Volume2, VolumeX, Square, Eye, ExternalLink, Download, Globe,
@@ -52,6 +53,7 @@ function extractCode(messages: Msg[]): { lang: string; code: string } | null {
 }
 
 export default function Home() {
+  const { data: session } = authClient.useSession();
   const [dark, setDark] = useState(false);
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeId, setActiveId] = useState<string>("");
@@ -369,6 +371,14 @@ export default function Home() {
             <span className="text-neon-600">Home</span><span>Features</span><span>Docs</span><span>Pricing</span>
           </nav>
           <div className="flex items-center gap-2">
+            {session?.user ? (
+              <span className="flex items-center gap-2">
+                <span className="hidden max-w-[8rem] truncate text-sm font-semibold sm:block">{session.user.name}</span>
+                <button onClick={() => authClient.signOut()} className="btn-ghost-neon rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold dark:border-orange-800">বের হও</button>
+              </span>
+            ) : (
+              <a href="/login" className="btn-neon rounded-full px-4 py-2 text-sm font-semibold text-white">ঢোকো</a>
+            )}
             <button onClick={() => setShowHistory(true)} className="btn-ghost-neon rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold dark:border-orange-800 lg:hidden">আগের কথা</button>
             {installPrompt && (
               <button
