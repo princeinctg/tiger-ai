@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { emailOTP } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
+import nodemailer from "nodemailer";
 
 // Lazy client: constructing MongoClient does not connect, so `next build`
 // succeeds without a live database. Connection happens on first auth request.
@@ -50,7 +51,22 @@ async function sendOtpEmail(email: string, otp: string) {
     if (!res.ok) throw new Error(`Resend email failed (${res.status})`);
     return;
   }
-  throw new Error("Email service not configured (BREVO_API_KEY or RESEND_API_KEY)");
+  if (process.env.SMTP_USER && process.env.SMTP_PASS) {
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST || "smtp.gmail.com",
+      port: Number(process.env.SMTP_PORT || 465),
+      secure: true,
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    });
+    await transporter.sendMail({
+      from: process.env.EMAIL_FROM || `Tiger AI <${process.env.SMTP_USER}>`,
+      to: email,
+      subject,
+      html,
+    });
+    return;
+  }
+  throw new Error("Email service not configured (BREVO_API_KEY, RESEND_API_KEY or SMTP_USER/SMTP_PASS)");
 }
 
 export const auth = betterAuth({
