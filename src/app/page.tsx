@@ -732,7 +732,7 @@ export default function Home() {
           </div>
 
           {latestCode && (
-            <div className="mt-4 overflow-hidden rounded-3xl border border-orange-200 bg-white dark:border-orange-800 dark:bg-[#1a1206]">
+            <div className="mt-4 overflow-hidden rounded-[2rem] border border-orange-200/70 bg-white/80 shadow-[0_20px_60px_-20px_rgba(234,88,12,0.35)] backdrop-blur-xl dark:border-orange-800/60 dark:bg-[#1a1206]/85">
               <div className="flex flex-wrap items-center gap-2 border-b border-orange-100 px-4 py-3 dark:border-orange-900/40">
                 <span className="flex items-center gap-1.5 font-bold"><Eye size={16} className="text-neon-600" /> লাইভ দেখো — অ্যাপ / গেম / ওয়েবসাইট</span>
                 <div className="ml-auto flex flex-wrap justify-end gap-1.5">
@@ -823,7 +823,7 @@ export default function Home() {
             </div>
           )}
 
-          <div className="mt-4 rounded-3xl border border-orange-200 bg-white p-3 dark:border-orange-800 dark:bg-[#1a1206]">
+          <div className="mt-4 rounded-[2rem] border border-orange-200/70 bg-white/80 p-3 shadow-[0_20px_60px_-20px_rgba(234,88,12,0.35)] backdrop-blur-xl dark:border-orange-800/60 dark:bg-[#1a1206]/85">
             <textarea
               value={input}
               onFocus={() => { if (!session?.user) router.push("/login"); }}

@@ -61,3 +61,37 @@
 .tiger-work { display: inline-block; animation: tiger-work 0.7s ease-in-out infinite; }
 .tiger-shadow { animation: tiger-shadow 1.6s ease-in-out infinite; }
 .tiger-bubble { animation: tiger-bubble 2s ease-in-out infinite; }
+
+/* প্রিমিয়াম চেহারা */
+body {
+  background:
+    radial-gradient(900px 500px at 15% -5%, rgba(250, 204, 21, 0.28), transparent 60%),
+    radial-gradient(800px 480px at 90% 0%, rgba(249, 115, 22, 0.22), transparent 60%),
+    radial-gradient(700px 600px at 50% 110%, rgba(234, 88, 12, 0.14), transparent 60%),
+    linear-gradient(180deg, #fffaf0, #fff7e6 45%, #fffdf7);
+  background-attachment: fixed;
+}
+.dark body, body:has(.dark) {
+  background:
+    radial-gradient(900px 500px at 15% -5%, rgba(250, 204, 21, 0.12), transparent 60%),
+    radial-gradient(800px 480px at 90% 0%, rgba(249, 115, 22, 0.14), transparent 60%),
+    linear-gradient(180deg, #17100a, #1c1207 50%, #140d06);
+  background-attachment: fixed;
+}
+@keyframes premium-gradient {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.neon-text {
+  background: linear-gradient(90deg, #ea580c, #f59e0b, #facc15, #f97316, #ea580c);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: premium-gradient 5s ease infinite;
+}
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.float-slow { animation: float-slow 5s ease-in-out infinite; }
