@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { useRouter } from "next/navigation";
 import {
   Plus, Search, Moon, Sun, Send, Image as ImageIcon, Video, Paperclip,
   Code2, Bug, BookOpen, Zap, Sparkles, Play, X, Mic, Volume2, VolumeX, Square, Eye, ExternalLink, Download, Globe,
@@ -54,6 +55,7 @@ function extractCode(messages: Msg[]): { lang: string; code: string } | null {
 
 export default function Home() {
   const { data: session } = authClient.useSession();
+  const router = useRouter();
   const [dark, setDark] = useState(false);
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeId, setActiveId] = useState<string>("");
@@ -234,6 +236,10 @@ export default function Home() {
   }
 
   async function send(text?: string) {
+    if (!session?.user) {
+      router.push("/login");
+      return;
+    }
     const typed = (text ?? input).trim();
     const attachments = text ? [] : files;
     if ((!typed && attachments.length === 0) || loading) return;
@@ -520,6 +526,7 @@ export default function Home() {
           <div className="mt-4 rounded-3xl border border-orange-200 bg-white p-3 dark:border-orange-800 dark:bg-[#1a1206]">
             <textarea
               value={input}
+              onFocus={() => { if (!session?.user) router.push("/login"); }}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
               rows={2}
