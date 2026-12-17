@@ -202,7 +202,7 @@ export default function Home() {
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Unlimited code, faster answer.</p>
           <button className="btn-neon mt-3 w-full rounded-full px-4 py-2 font-semibold text-white">Upgrade</button>
         </div>
-        <p className="mt-4 text-center text-xs font-semibold text-slate-500">🇧🇩 Made for Bangladesh</p>
+        <p className="mt-4 text-center text-xs font-semibold text-slate-500">🇧🇩 Made for Bangladesh<br />Developer: Md Ifti Araf Prince</p>
       </aside>
 
       {/* Center */}
@@ -241,6 +241,9 @@ export default function Home() {
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-slate-500 dark:text-slate-400">
             Tomar AI coding assistant — code likhbe, review korbe, vul hole thik korbe. Bangla ba English, jeta bolo.
+          </p>
+          <p className="mt-2 text-sm font-bold text-neon-700 dark:text-neon-400">
+            Developer: Md Ifti Araf Prince
           </p>
         </section>
 
@@ -367,7 +370,7 @@ export default function Home() {
             </p>
           </div>
         </div>
-        <p className="mt-4 text-center text-xs text-slate-400">Secure &amp; Private • Made for Bangladesh 🇧🇩</p>
+        <p className="mt-4 text-center text-xs text-slate-400">Secure &amp; Private • Made for Bangladesh 🇧🇩<br />Developer: Md Ifti Araf Prince</p>
       </aside>
     </div>
   );
