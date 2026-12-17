@@ -434,6 +434,20 @@ export default function Home() {
         if (dataUrl) {
           added.push({ name: f.name, kind: "video", mimeType: f.type, data: dataUrl.split(",")[1] });
         }
+      } else if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) {
+        if (f.size > 10 * 1024 * 1024) {
+          setFileError(`"${f.name}" PDFটা বেশি বড় — ১০ MB-এর নিচের PDF দাও।`);
+          continue;
+        }
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(f);
+        }).catch(() => "");
+        if (dataUrl) {
+          added.push({ name: f.name, kind: "pdf", mimeType: "application/pdf", data: dataUrl.split(",")[1] });
+        }
       } else if (f.type.startsWith("text/") || TEXT_EXT.test(f.name)) {
         if (f.size > 512 * 1024) {
           setFileError(`"${f.name}" ফাইলটা বেশি বড় — ছোট কোড/লেখার ফাইল দাও।`);
@@ -681,7 +695,7 @@ export default function Home() {
               </label>
               <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800">
                 🎨 Figma / Penpot
-                <input type="file" accept="image/*,.svg,.json,.fig,.penpot" multiple className="hidden" onChange={onFiles} />
+                <input type="file" accept="image/*,.svg,.json,.fig,.penpot,.pdf" multiple className="hidden" onChange={onFiles} />
               </label>
               <button
                 onClick={startLiveCall}
