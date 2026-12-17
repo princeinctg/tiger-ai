@@ -238,12 +238,12 @@ export default function LoginPage() {
             <button disabled={busy} className="btn-neon w-full rounded-full px-4 py-3 font-bold text-white disabled:opacity-50">
               {busy ? "একটু দাঁড়াও…" : mode === "signup" ? "হিসাব খোলো, কোড পাঠাও" : "ঢোকো"}
             </button>
-            {mode === "signin" && (
+            {mode === "signin" && typeof window !== "undefined" && localStorage.getItem("tiger-passkey-on") === "on" && (
               <button type="button" onClick={async () => { setBusy(true); setError(""); const { error } = await (authClient.signIn as any).passkey(); setBusy(false); if (error) setError("মুখ/আঙুল মেলেনি। আগে ঢুকে নিরাপত্তা থেকে চালু করতে হবে।"); else router.push("/"); }} className="w-full rounded-full border border-orange-200 px-4 py-2.5 font-bold dark:border-orange-800">
                 👁️ মুখ / আঙুল দিয়ে ঢোকো
               </button>
             )}
-            {mode === "signin" && (
+            {mode === "signin" && typeof window !== "undefined" && localStorage.getItem("tiger-2step-email") === "on" && (
               <button type="button" onClick={() => setMode("code-login")} className="w-full rounded-full border border-orange-200 px-4 py-2.5 font-bold dark:border-orange-800">
                 🔐 ইমেইল কোডে ঢোকো (দুই ধাপ)
               </button>

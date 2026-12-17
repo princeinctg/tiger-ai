@@ -1185,7 +1185,7 @@ export default function Home() {
             <div className="mt-4 rounded-2xl border border-orange-100 p-4 dark:border-orange-900/40">
               <p className="font-bold">👁️ মুখ / আঙুলের ছাপ (Passkey)</p>
               <p className="mt-1 text-sm text-slate-500">ফোনের মুখ চেনা বা আঙুলের ছাপ দিয়ে ঢুকতে পারবে। এই ফোনেই চালু করতে হবে।</p>
-              <button onClick={async () => { const { error } = await (authClient.passkey as any).addPasskey({ name: "Tiger AI" }); setSecMsg(error ? (error.message || "চালু করা যায়নি — ফোনে মুখ/আঙুলের লক চালু আছে তো?") : "✅ মুখ/আঙুল দিয়ে ঢোকা চালু হয়ে গেছে"); }} className="btn-neon mt-3 rounded-full px-4 py-2 font-bold text-white">
+              <button onClick={async () => { const { error } = await (authClient.passkey as any).addPasskey({ name: "Tiger AI" }); if (!error) localStorage.setItem("tiger-passkey-on", "on"); setSecMsg(error ? (error.message || "চালু করা যায়নি — ফোনে মুখ/আঙুলের লক চালু আছে তো?") : "✅ মুখ/আঙুল দিয়ে ঢোকা চালু হয়ে গেছে"); }} className="btn-neon mt-3 rounded-full px-4 py-2 font-bold text-white">
                 মুখ / আঙুল চালু করো
               </button>
             </div>
