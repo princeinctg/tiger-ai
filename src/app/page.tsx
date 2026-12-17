@@ -643,7 +643,7 @@ export default function Home() {
         </header>
         {showMenu && (
           <div className="mx-5 mb-2 space-y-1 rounded-3xl border border-orange-100 bg-white p-3 shadow-lg dark:border-orange-900/40 dark:bg-[#1c1207] lg:hidden">
-            <button onClick={() => { setShowMenu(false); startLiveCall(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">📞 লাইভ কথা বলো</button>
+            <button onClick={() => { setShowMenu(false); startLiveCall(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🐯📞 লাইভ কথা বলো</button>
             <button onClick={() => { setShowMenu(false); openKeys(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🔑 API চাবি</button>
             <button onClick={() => { setShowMenu(false); setShowHistory(true); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🗂️ আগের কথা</button>
             {installPrompt && (
@@ -743,7 +743,7 @@ export default function Home() {
                   </button>
                   {isHtml && (
                     <button onClick={() => setShowDeploy(!showDeploy)} className="btn-neon flex items-center gap-1 rounded-full whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold text-white">
-                      🚀 লাইভ করো
+                      🐯🚀 লাইভ করো
                     </button>
                   )}
                   {isHtml && (
@@ -854,7 +854,7 @@ export default function Home() {
                 onClick={startLiveCall}
                 className="btn-neon flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold text-white"
               >
-                📞 লাইভ কথা বলো
+                🐯📞 লাইভ কথা বলো
               </button>
               <button
                 onClick={toggleListening}
@@ -884,7 +884,7 @@ export default function Home() {
                 </button>
               )}
               <button onClick={() => send()} disabled={loading} className="btn-neon ml-auto rounded-full p-3 text-white disabled:opacity-50" aria-label="Send">
-                <Send size={18} />
+                <span className="relative"><Send size={18} /><span className="absolute -right-2 -top-2 text-[10px]">🐯</span></span>
               </button>
             </div>
             {voiceError && <p className="px-2 pt-2 text-sm font-medium text-red-500">{voiceError}</p>}
