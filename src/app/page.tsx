@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import {
-  Plus, Search, Moon, Sun, Send, Image as ImageIcon, Video, Paperclip,
+  Plus, Search, Moon, Sun, Send, Image as ImageIcon, Camera, Video, Paperclip,
   Code2, Bug, BookOpen, Zap, Sparkles, Play, X, Menu, Mic, Volume2, VolumeX, Square, Eye, ExternalLink, Download, Globe,
 } from "lucide-react";
 
@@ -872,46 +872,50 @@ export default function Home() {
               className="w-full resize-none bg-transparent px-2 py-1 outline-none"
             />
             <div className="flex flex-wrap items-center gap-2">
-              <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800">
-                <ImageIcon size={16} /> ছবি
+              <label title="ক্যামেরা দিয়ে ছবি তোলো" className="btn-ghost-neon flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-orange-200 text-lg dark:border-orange-800">
+                <Camera size=18 />
+                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={onFiles} />
+              </label>
+              <label title="ছবি দাও" className="btn-ghost-neon flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-orange-200 text-lg dark:border-orange-800">
+                <ImageIcon size=18 />
                 <input type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
               </label>
-              <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800">
-                <Video size={16} /> ভিডিও
+              <label title="ভিডিও দাও" className="btn-ghost-neon flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-orange-200 text-lg dark:border-orange-800">
+                <Video size=18 />
                 <input type="file" accept="video/*" multiple className="hidden" onChange={onFiles} />
               </label>
-              <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800">
-                <Paperclip size={16} /> ফাইল
+              <label title="ফাইল বা PDF দাও" className="btn-ghost-neon flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-orange-200 text-lg dark:border-orange-800">
+                <Paperclip size=18 />
                 <input type="file" multiple className="hidden" onChange={onFiles} />
               </label>
-              <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800">
-                🎨 Figma / Penpot
+              <label title="Figma / Penpot ডিজাইন দাও" className="btn-ghost-neon flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-orange-200 text-lg dark:border-orange-800">
+                🎨
                 <input type="file" accept="image/*,.svg,.json,.fig,.penpot,.pdf" multiple className="hidden" onChange={onFiles} />
               </label>
               <button
                 onClick={startLiveCall}
-                className="btn-neon flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold text-white"
+                title="লাইভ কথা বলো" className="btn-neon flex h-10 w-10 items-center justify-center rounded-full text-base font-bold text-white"
               >
-                🐯📞 লাইভ কথা বলো
+                📞
               </button>
               <button
                 onClick={toggleListening}
-                className={listening ? "btn-neon flex animate-pulse items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-white" : "btn-ghost-neon flex items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800"}
+                className={listening ? "btn-neon flex h-10 w-10 animate-pulse items-center justify-center rounded-full text-white" : "btn-ghost-neon flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 dark:border-orange-800"}
                 aria-label="কথা বলো"
               >
-                <Mic size={16} /> {listening ? "শুনছি… থামাতে চাপ দাও" : "কথা বলো"}
+                <Mic size={18} />
               </button>
               <button
                 onClick={toggleVoiceReply}
-                className="btn-ghost-neon flex items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800"
+                title="কণ্ঠে উত্তর চালু/বন্ধ"
+                className="btn-ghost-neon flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 dark:border-orange-800"
                 aria-label="কণ্ঠে উত্তর"
               >
-                {voiceReply ? <Volume2 size={16} /> : <VolumeX size={16} />}
-                {voiceReply ? "কণ্ঠে উত্তর চালু" : "কণ্ঠে উত্তর বন্ধ"}
+                {voiceReply ? <Volume2 size={18} /> : <VolumeX size={18} />}
               </button>
               <button
                 onClick={() => setResearch(!research)}
-                className={research ? "btn-neon flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-white" : "btn-ghost-neon flex items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800"}
+                className={research ? "btn-neon flex h-10 w-10 items-center justify-center rounded-full text-white" : "btn-ghost-neon flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 dark:border-orange-800"}
                 aria-label="ব্রাউজার গবেষণা"
               >
                 <Globe size={16} /> {research ? "গবেষণা চালু" : "গবেষণা"}
