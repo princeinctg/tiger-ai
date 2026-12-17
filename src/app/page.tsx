@@ -40,20 +40,6 @@ export default function TigerAI() {
       <p>Made in Bangladesh 🇧🇩</p>
       {/* Code likhbe, review korbe,
           vul hole thik korbe */}
-      {liveCall && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-orange-500 via-orange-400 to-yellow-400 px-6 text-center text-white">
-          <p className="animate-bounce text-8xl">🐯</p>
-          <h2 className="mt-4 text-3xl font-black">Tiger AI</h2>
-          <p className="mt-1 font-semibold">লাইভ কথা হচ্ছে…</p>
-          <p className="mt-6 min-h-8 text-xl font-bold">
-            {listening ? "🎙️ শুনছি, বলো…" : loading ? "🤔 ভাবছি…" : speaking ? "🔊 বলছি…" : "একটু দাঁড়াও…"}
-          </p>
-          {input && <p className="mt-3 max-w-md rounded-3xl bg-white/20 px-5 py-3 font-medium">{input}</p>}
-          <button onClick={endLiveCall} className="mt-10 rounded-full bg-red-600 px-8 py-4 text-lg font-black shadow-xl">
-            📵 কথা শেষ করো
-          </button>
-        </div>
-      )}
     </main>
   );
 }`;
@@ -112,6 +98,10 @@ export default function Home() {
   const [deployTokens, setDeployTokens] = useState({ github: "", vercel: "", netlify: "" });
   const [deployMsg, setDeployMsg] = useState("");
   const [deploying, setDeploying] = useState("");
+  const [showKeys, setShowKeys] = useState(false);
+  const [apiKeys, setApiKeys] = useState<any[]>([]);
+  const [newKey, setNewKey] = useState("");
+  const [keyName, setKeyName] = useState("আমার অ্যাপ");
   const liveCallRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -517,6 +507,35 @@ export default function Home() {
     }
   }
 
+  async function loadKeys() {
+    const res = await fetch("/api/keys");
+    const data = await res.json().catch(() => ({}));
+    setApiKeys(data.keys || []);
+  }
+  async function createKey() {
+    const res = await fetch("/api/keys", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: keyName }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (data.key) setNewKey(data.key);
+    loadKeys();
+  }
+  async function deleteKey(id: string) {
+    await fetch(`/api/keys?id=${id}`, { method: "DELETE" });
+    loadKeys();
+  }
+  function openKeys() {
+    if (!session?.user) {
+      router.push("/login");
+      return;
+    }
+    setShowKeys(true);
+    setNewKey("");
+    loadKeys();
+  }
+
   function openPreviewBig() {
     const url = URL.createObjectURL(new Blob([previewHtml], { type: "text/html" }));
     window.open(url, "_blank");
@@ -586,6 +605,7 @@ export default function Home() {
         {showMenu && (
           <div className="mx-5 mb-2 space-y-1 rounded-3xl border border-orange-100 bg-white p-3 shadow-lg dark:border-orange-900/40 dark:bg-[#1c1207] lg:hidden">
             <button onClick={() => { setShowMenu(false); startLiveCall(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">📞 লাইভ কথা বলো</button>
+            <button onClick={() => { setShowMenu(false); openKeys(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🔑 API চাবি</button>
             <button onClick={() => { setShowMenu(false); setShowHistory(true); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🗂️ আগের কথা</button>
             {installPrompt && (
               <button onClick={async () => { setShowMenu(false); installPrompt.prompt(); await installPrompt.userChoice; setInstallPrompt(null); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">📱 অ্যাপ বসাও</button>
@@ -815,6 +835,61 @@ export default function Home() {
             ))}
           </div>
         </section>
+      {showKeys && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" onClick={() => setShowKeys(false)}>
+          <div className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-3xl bg-white p-6 dark:bg-[#1c1207]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-black">🔑 Tiger AI API চাবি</h2>
+              <button onClick={() => setShowKeys(false)} aria-label="বন্ধ করো"><X size={20} /></button>
+            </div>
+            <p className="mt-2 text-sm text-slate-500">নিজের অ্যাপ, ওয়েবসাইট বা VS Code-এ Tiger AI লাগাতে এই চাবি ব্যবহার করো।</p>
+            <div className="mt-4 flex gap-2">
+              <input value={keyName} onChange={(e) => setKeyName(e.target.value)} placeholder="চাবির নাম" className="min-w-0 flex-1 rounded-2xl border border-orange-200 px-4 py-2.5 outline-none focus:border-orange-400 dark:border-orange-800 dark:bg-[#1a1206]" />
+              <button onClick={createKey} className="btn-neon rounded-full px-4 py-2.5 text-sm font-semibold text-white">চাবি বানাও</button>
+            </div>
+            {newKey && (
+              <div className="mt-3 rounded-2xl bg-green-50 p-4 dark:bg-green-950/40">
+                <p className="text-sm font-bold text-green-700 dark:text-green-300">তোমার নতুন চাবি — এখনই কপি করে রাখো, আর দেখানো হবে না:</p>
+                <p className="mt-1 break-all font-mono text-sm">{newKey}</p>
+              </div>
+            )}
+            <div className="mt-4 space-y-2">
+              {apiKeys.map((k) => (
+                <div key={k.id} className="flex items-center gap-2 rounded-2xl border border-orange-100 px-4 py-3 dark:border-orange-900/40">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{k.name}</span>
+                    <span className="block font-mono text-xs text-slate-500">{k.prefix}…</span>
+                  </span>
+                  <button onClick={() => deleteKey(k.id)} className="rounded-full bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-600 dark:bg-red-950/40">মুছো</button>
+                </div>
+              ))}
+              {!apiKeys.length && <p className="text-sm text-slate-500">এখনো কোনো চাবি বানাওনি।</p>}
+            </div>
+            <pre className="mt-4 overflow-auto rounded-2xl bg-[#1f1405] p-4 text-xs leading-5 text-orange-100">{`fetch("https://tiger-ai-nhr7.onrender.com/api/v1/chat", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer tiger_তোমার_চাবি"
+  },
+  body: JSON.stringify({ message: "একটা ওয়েবসাইট বানাও" })
+})`}</pre>
+          </div>
+        </div>
+      )}
+      {liveCall && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-orange-500 via-orange-400 to-yellow-400 px-6 text-center text-white">
+          <p className="animate-bounce text-8xl">🐯</p>
+          <h2 className="mt-4 text-3xl font-black">Tiger AI</h2>
+          <p className="mt-1 font-semibold">লাইভ কথা হচ্ছে…</p>
+          <p className="mt-6 min-h-8 text-xl font-bold">
+            {listening ? "🎙️ শুনছি, বলো…" : loading ? "🤔 ভাবছি…" : speaking ? "🔊 বলছি…" : "একটু দাঁড়াও…"}
+          </p>
+          {input && <p className="mt-3 max-w-md rounded-3xl bg-white/20 px-5 py-3 font-medium">{input}</p>}
+          <button onClick={endLiveCall} className="mt-10 rounded-full bg-red-600 px-8 py-4 text-lg font-black shadow-xl">
+            📵 কথা শেষ করো
+          </button>
+        </div>
+      )}
       </main>
 
       {showHistory && (

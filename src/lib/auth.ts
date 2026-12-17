@@ -9,7 +9,7 @@ import nodemailer from "nodemailer";
 const mongoUri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/tigerai";
 declare global { var _tigerMongo: MongoClient | undefined; }
 if (!global._tigerMongo) global._tigerMongo = new MongoClient(mongoUri);
-const db = global._tigerMongo.db(process.env.MONGODB_DB_NAME || "tigerai");
+export const db = global._tigerMongo.db(process.env.MONGODB_DB_NAME || "tigerai");
 
 const googleId = process.env.GOOGLE_CLIENT_ID;
 const googleSecret = process.env.GOOGLE_CLIENT_SECRET;
