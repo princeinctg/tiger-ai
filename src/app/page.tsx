@@ -1174,6 +1174,9 @@ export default function Home() {
                 <div className="mt-3 text-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(totpUri)}`} alt="Authenticator QR" className="mx-auto rounded-2xl" />
+                  <p className="mt-2 text-xs text-slate-500">QR স্ক্যান না হলে এই গোপন কোডটা Authenticator অ্যাপে হাতে বসাও:</p>
+                  <p className="mt-1 break-all rounded-2xl bg-orange-50 px-3 py-2 font-mono text-sm font-bold dark:bg-orange-950/40">{(totpUri.match(/secret=([^&]+)/) || [])[1] || ""}</p>
+                  <button onClick={() => { navigator.clipboard?.writeText((totpUri.match(/secret=([^&]+)/) || [])[1] || ""); setSecMsg("✅ গোপন কোড কপি হয়েছে"); }} className="mt-2 rounded-full border border-orange-200 px-4 py-1.5 text-sm font-bold dark:border-orange-800">কোড কপি করো</button>
                   <input value={totpCode} onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="অ্যাপের ৬ সংখ্যার কোড" className="mt-3 w-full rounded-2xl border border-orange-200 px-3 py-2 text-center text-lg font-black tracking-[0.3em] outline-none focus:border-orange-400 dark:border-orange-800 dark:bg-[#1a1206]" />
                   <button onClick={async () => { const { error } = await (authClient.twoFactor as any).verifyTotp({ code: totpCode }); setSecMsg(error ? (error.message || "কোড মেলেনি") : "✅ Authenticator চালু হয়ে গেছে"); if (!error) setTotpUri(""); }} className="btn-neon mt-2 rounded-full px-4 py-2 font-bold text-white">কোড মিলিয়ে চালু করো</button>
                 </div>
