@@ -112,15 +112,39 @@ export default function Home() {
   const recognitionRef = useRef<any>(null);
   const voiceReplyRef = useRef(false);
 
+  const userId = session?.user?.id;
   useEffect(() => {
+    // লগ আউট থাকলে আগের কথা দেখাবে না; প্রত্যেকের কথা আলাদা
+    if (!userId) {
+      setChats([]);
+      setActiveId(String(Date.now()));
+      loadedRef.current = false;
+      return;
+    }
     try {
-      const savedChats = JSON.parse(localStorage.getItem("tiger-chats") || "[]");
+      const key = `tiger-chats-${userId}`;
+      let raw = localStorage.getItem(key);
+      if (!raw) {
+        // পুরোনো হিসাবের কথা প্রথম ব্যবহারকারীর নামে সরিয়ে দাও
+        raw = localStorage.getItem("tiger-chats");
+        if (raw) localStorage.removeItem("tiger-chats");
+      }
+      const savedChats = JSON.parse(raw || "[]");
       if (Array.isArray(savedChats) && savedChats.length) {
         setChats(savedChats);
         setActiveId(savedChats[0].id);
-      } else setActiveId(String(Date.now()));
-    } catch { setActiveId(String(Date.now())); }
+      } else {
+        setChats([]);
+        setActiveId(String(Date.now()));
+      }
+    } catch {
+      setChats([]);
+      setActiveId(String(Date.now()));
+    }
     loadedRef.current = true;
+  }, [userId]);
+
+  useEffect(() => {
     const saved = localStorage.getItem("tiger-theme");
     const isDark = saved === "dark";
     setDark(isDark);
@@ -136,8 +160,8 @@ export default function Home() {
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, loading]);
   useEffect(() => {
-    if (loadedRef.current) localStorage.setItem(
-        "tiger-chats",
+    if (loadedRef.current && userId) localStorage.setItem(
+        `tiger-chats-${userId}`,
         JSON.stringify(
           chats.slice(0, 50).map((c) => ({
             ...c,
@@ -145,7 +169,15 @@ export default function Home() {
           }))
         )
       );
-  }, [chats]);
+  }, [chats, userId]);
+
+  async function handleSignOut() {
+    setChats([]);
+    setActiveId(String(Date.now()));
+    setShowMenu(false);
+    setShowHistory(false);
+    await authClient.signOut();
+  }
 
   function toggleDark() {
     const next = !dark;
@@ -475,7 +507,7 @@ export default function Home() {
             {session?.user ? (
               <span className="flex items-center gap-2">
                 <span className="hidden max-w-[8rem] truncate text-sm font-semibold sm:block">{session.user.name}</span>
-                <button onClick={() => authClient.signOut()} className="btn-ghost-neon rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold dark:border-orange-800">বের হও</button>
+                <button onClick={() => handleSignOut()} className="btn-ghost-neon rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold dark:border-orange-800">বের হও</button>
               </span>
             ) : (
               <a href="/login" className="btn-neon rounded-full px-4 py-2 text-sm font-semibold text-white">ঢোকো</a>
@@ -506,7 +538,7 @@ export default function Home() {
             )}
             <button onClick={() => { toggleDark(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">{dark ? "☀️ আলো করো" : "🌙 অন্ধকার করো"}</button>
             {session?.user ? (
-              <button onClick={() => { setShowMenu(false); authClient.signOut(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🚪 বের হও ({session.user.name})</button>
+              <button onClick={() => { setShowMenu(false); handleSignOut(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🚪 বের হও ({session.user.name})</button>
             ) : (
               <a href="/login" className="block rounded-2xl px-4 py-3 font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🔑 ঢোকো / হিসাব খোলো</a>
             )}
