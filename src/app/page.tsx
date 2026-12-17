@@ -18,7 +18,7 @@ type Attachment = {
   text?: string; // text/code files only
 };
 
-const TEXT_EXT = /\.(txt|md|js|jsx|ts|tsx|py|json|html|css|java|c|cpp|php|sql|csv|xml|yml|yaml)$/i;
+const TEXT_EXT = /\.(txt|md|js|jsx|ts|tsx|py|json|html|css|java|c|cpp|php|sql|csv|xml|yml|yaml|svg)$/i;
 
 const HISTORY = [
   { group: "Today", items: ["E-commerce API banaw", "React bug fix koro", "Portfolio website Next.js e"] },
@@ -442,7 +442,11 @@ export default function Home() {
         const text = (await f.text().catch(() => "")).slice(0, 30000);
         if (text) added.push({ name: f.name, kind: "text", mimeType: f.type || "text/plain", text });
       } else {
-        setFileError("PDF এখনো পড়তে পারি না — ছবি, ছোট ভিডিও, কোড বা লেখার ফাইল দাও।");
+        setFileError(
+          /\.(fig|penpot)$/i.test(f.name)
+            ? "Figma/Penpot থেকে ছবি (PNG) বা SVG বের করে দাও, তাহলে ডিজাইন দেখে ওয়েবসাইট বানিয়ে দেব। অথবা ডিজাইনের লিংকটা পাঠাও।"
+            : "এই ফাইলটা এখনো পড়তে পারি না — ছবি, ছোট ভিডিও, কোড, SVG বা লেখার ফাইল দাও।"
+        );
       }
     }
     if (added.length) setFiles((prev) => [...prev, ...added].slice(0, 4));
@@ -674,6 +678,10 @@ export default function Home() {
               <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800">
                 <Paperclip size={16} /> ফাইল
                 <input type="file" multiple className="hidden" onChange={onFiles} />
+              </label>
+              <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800">
+                🎨 Figma / Penpot
+                <input type="file" accept="image/*,.svg,.json,.fig,.penpot" multiple className="hidden" onChange={onFiles} />
               </label>
               <button
                 onClick={startLiveCall}
