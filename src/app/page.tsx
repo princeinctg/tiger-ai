@@ -102,6 +102,7 @@ export default function Home() {
   const [apiKeys, setApiKeys] = useState<any[]>([]);
   const [newKey, setNewKey] = useState("");
   const [keyName, setKeyName] = useState("আমার অ্যাপ");
+  const [envVars, setEnvVars] = useState<{ key: string; value: string }[]>([]);
   const liveCallRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -496,7 +497,19 @@ export default function Home() {
       const res = await fetch("/api/deploy", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, token, name: deployName, html: previewHtml }),
+        body: JSON.stringify({
+          action,
+          token,
+          name: deployName,
+          html: (() => {
+            const vars = envVars.filter((v) => v.key.trim());
+            if (!vars.length) return previewHtml;
+            const script = `<script>window.ENV=${JSON.stringify(Object.fromEntries(vars.map((v) => [v.key.trim(), v.value])))};<\/script>`;
+            return previewHtml.includes("</head>")
+              ? previewHtml.replace("</head>", `${script}</head>`)
+              : script + previewHtml;
+          })(),
+        }),
       });
       const data = await res.json();
       setDeployMsg(data.error || `${data.message} ${data.url || ""}`);
@@ -699,19 +712,19 @@ export default function Home() {
             <div className="mt-4 overflow-hidden rounded-3xl border border-orange-200 bg-white dark:border-orange-800 dark:bg-[#1a1206]">
               <div className="flex flex-wrap items-center gap-2 border-b border-orange-100 px-4 py-3 dark:border-orange-900/40">
                 <span className="flex items-center gap-1.5 font-bold"><Eye size={16} className="text-neon-600" /> লাইভ দেখো — অ্যাপ / গেম / ওয়েবসাইট</span>
-                <div className="ml-auto flex gap-2">
-                  <button onClick={() => setPanelTab("preview")} className={panelTab === "preview" ? "btn-neon rounded-full px-3 py-1 text-sm font-semibold text-white" : "btn-ghost-neon rounded-full border border-orange-200 px-3 py-1 text-sm font-medium dark:border-orange-800"}>দেখো</button>
-                  <button onClick={() => setPanelTab("code")} className={panelTab === "code" ? "btn-neon rounded-full px-3 py-1 text-sm font-semibold text-white" : "btn-ghost-neon rounded-full border border-orange-200 px-3 py-1 text-sm font-medium dark:border-orange-800"}>কোড</button>
-                  <button onClick={downloadCode} className="btn-neon flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-white">
+                <div className="ml-auto flex flex-wrap justify-end gap-1.5">
+                  <button onClick={() => setPanelTab("preview")} className={panelTab === "preview" ? "btn-neon rounded-full whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold text-white" : "btn-ghost-neon rounded-full border border-orange-200 whitespace-nowrap px-2.5 py-1.5 text-xs font-medium dark:border-orange-800"}>দেখো</button>
+                  <button onClick={() => setPanelTab("code")} className={panelTab === "code" ? "btn-neon rounded-full whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold text-white" : "btn-ghost-neon rounded-full border border-orange-200 whitespace-nowrap px-2.5 py-1.5 text-xs font-medium dark:border-orange-800"}>কোড</button>
+                  <button onClick={downloadCode} className="btn-neon flex items-center gap-1 rounded-full whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold text-white">
                     <Download size={14} /> নামিয়ে নাও
                   </button>
                   {isHtml && (
-                    <button onClick={() => setShowDeploy(!showDeploy)} className="btn-neon flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-white">
+                    <button onClick={() => setShowDeploy(!showDeploy)} className="btn-neon flex items-center gap-1 rounded-full whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold text-white">
                       🚀 লাইভ করো
                     </button>
                   )}
                   {isHtml && (
-                    <button onClick={openPreviewBig} className="btn-ghost-neon flex items-center gap-1 rounded-full border border-orange-200 px-3 py-1 text-sm font-medium dark:border-orange-800">
+                    <button onClick={openPreviewBig} className="btn-ghost-neon flex items-center gap-1 rounded-full border border-orange-200 whitespace-nowrap px-2.5 py-1.5 text-xs font-medium dark:border-orange-800">
                       <ExternalLink size={14} /> বড় করে দেখো
                     </button>
                   )}
@@ -742,6 +755,18 @@ export default function Home() {
                       <a href={link} target="_blank" rel="noreferrer" className="text-sm font-semibold text-neon-700 underline dark:text-neon-400">চাবি বানাও</a>
                     </div>
                   ))}
+                  <div className="rounded-2xl border border-orange-100 p-3 dark:border-orange-900/40">
+                    <p className="font-bold">🔑 নিজের Key ও Value যোগ করো</p>
+                    <p className="mt-1 text-xs text-slate-500">যেকোনো অ্যাপ/ওয়েবসাইটের API key এখানে বসালে লাইভ ওয়েবসাইটে <span className="font-mono">window.ENV.KEY</span> হিসেবে পাওয়া যাবে। সাবধান: এটা সবার চোখে পড়তে পারে, গোপন চাবি বসিও না।</p>
+                    {envVars.map((v, i) => (
+                      <div key={i} className="mt-2 flex gap-2">
+                        <input value={v.key} onChange={(e) => setEnvVars(envVars.map((x, j) => (j === i ? { ...x, key: e.target.value } : x)))} placeholder="KEY যেমন API_KEY" className="min-w-0 flex-1 rounded-2xl border border-orange-200 bg-white px-3 py-2 font-mono text-sm outline-none focus:border-orange-400 dark:border-orange-800 dark:bg-[#1a1206]" />
+                        <input value={v.value} onChange={(e) => setEnvVars(envVars.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} placeholder="Value" className="min-w-0 flex-1 rounded-2xl border border-orange-200 bg-white px-3 py-2 text-sm outline-none focus:border-orange-400 dark:border-orange-800 dark:bg-[#1a1206]" />
+                        <button onClick={() => setEnvVars(envVars.filter((_, j) => j !== i))} className="rounded-full bg-red-50 px-3 text-sm font-semibold text-red-600 dark:bg-red-950/40">মুছো</button>
+                      </div>
+                    ))}
+                    <button onClick={() => setEnvVars([...envVars, { key: "", value: "" }])} className="btn-ghost-neon mt-2 rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold dark:border-orange-800">＋ Key যোগ করো</button>
+                  </div>
                   <p className="text-xs text-slate-500">চাবি শুধু তোমার এই ফোন/ব্রাউজারেই জমা থাকবে, কারো কাছে যাবে না।</p>
                   {deployMsg && <p className="rounded-2xl bg-orange-50 px-4 py-3 text-sm font-medium dark:bg-orange-950/40">{deployMsg}</p>}
                 </div>
@@ -932,7 +957,7 @@ export default function Home() {
             <span className="h-3 w-3 rounded-full bg-yellow-400" />
             <span className="h-3 w-3 rounded-full bg-green-400" />
             <span className="ml-2 text-sm font-semibold">tiger-ai.tsx</span>
-            <button className="btn-neon ml-auto flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-white">
+            <button className="btn-neon ml-auto flex items-center gap-1 rounded-full whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold text-white">
               <Play size={14} /> Run
             </button>
           </div>
