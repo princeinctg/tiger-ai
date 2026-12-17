@@ -138,6 +138,16 @@ export default function Home() {
   const [envVars, setEnvVars] = useState<{ key: string; value: string }[]>([]);
   const [showTools, setShowTools] = useState(false);
   const [showIdeas, setShowIdeas] = useState(false);
+  const [showAppHelp, setShowAppHelp] = useState(false);
+  async function downloadApp() {
+    if (installPrompt) {
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      setInstallPrompt(null);
+    } else {
+      setShowAppHelp(true);
+    }
+  }
   const liveCallRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -659,14 +669,9 @@ export default function Home() {
               <a href="/login" className="btn-neon rounded-full px-4 py-2 text-sm font-semibold text-white">ঢোকো</a>
             )}
             <button onClick={() => setShowHistory(true)} className="btn-ghost-neon hidden rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold dark:border-orange-800 sm:block lg:hidden">আগের কথা</button>
-            {installPrompt && (
-              <button
-                onClick={async () => { installPrompt.prompt(); await installPrompt.userChoice; setInstallPrompt(null); }}
-                className="btn-neon hidden rounded-full px-4 py-2 text-sm font-semibold text-white sm:block"
-              >
-                অ্যাপ বসাও
-              </button>
-            )}
+            <button onClick={downloadApp} className="btn-neon whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold text-white">
+              🐯📱 অ্যাপ নামাও
+            </button>
             <button onClick={toggleDark} aria-label="Dark mode toggle" className="btn-ghost-neon hidden rounded-full border border-orange-200 p-2.5 dark:border-orange-800 sm:block">
               {dark ? <Sun size={18} /> : <Moon size={18} />}
             </button>
@@ -950,6 +955,20 @@ export default function Home() {
             )}
           </div>
         </section>
+      {showAppHelp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" onClick={() => setShowAppHelp(false)}>
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 text-center dark:bg-[#1c1207]" onClick={(e) => e.stopPropagation()}>
+            <p className="text-6xl">🐯</p>
+            <h2 className="mt-2 text-xl font-black">Tiger AI অ্যাপ নামাও</h2>
+            <p className="mt-3 text-left leading-7 text-slate-600 dark:text-slate-300">
+              ১. ব্রাউজারের উপরে ডানদিকে <b>⋮ মেনু</b> চাপ দাও<br />
+              ২. <b>Install app</b> বা <b>Add to Home screen</b> চাপ দাও<br />
+              ৩. <b>Install / Add</b> চাপ দিলেই ফোনে Tiger AI অ্যাপ বসে যাবে
+            </p>
+            <button onClick={() => setShowAppHelp(false)} className="btn-neon mt-5 rounded-full px-6 py-2.5 font-bold text-white">বুঝেছি</button>
+          </div>
+        </div>
+      )}
       {showKeys && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" onClick={() => setShowKeys(false)}>
           <div className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-3xl bg-white p-6 dark:bg-[#1c1207]" onClick={(e) => e.stopPropagation()}>
