@@ -253,7 +253,30 @@ export async function POST(req: NextRequest) {
         }
       }
     } catch {
-      // ছবি ব্যর্থ হলে সাধারণ উত্তরে যাও
+      // নিচে ফ্রি বিকল্প আছে
+    }
+    // Gemini ছবির কোটা শেষ হলে ফ্রি ছবি সেবা
+    try {
+      const prompt = encodeURIComponent(last);
+      const free = await fetch(
+        `https://image.pollinations.ai/prompt/${prompt}?width=1024&height=1024&nologo=true`,
+        { signal: AbortSignal.timeout(120000) }
+      );
+      if (free.ok) {
+        const buf = Buffer.from(await free.arrayBuffer());
+        if (buf.length > 1000) {
+          return json({
+            reply: "তোমার ছবি তৈরি! 🐯 নিচে দেখো, চাইলে নামিয়ে নাও।",
+            configured: true,
+            image: {
+              mimeType: free.headers.get("content-type") || "image/jpeg",
+              data: buf.toString("base64"),
+            },
+          });
+        }
+      }
+    } catch {
+      // সাধারণ উত্তরে যাও
     }
   }
 
