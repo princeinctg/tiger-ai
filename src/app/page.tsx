@@ -53,6 +53,43 @@ function extractCode(messages: Msg[]): { lang: string; code: string } | null {
   return { lang: best[1].toLowerCase(), code: best[2].trim() };
 }
 
+
+function AdBanner({ slot }: { slot?: string }) {
+  const client = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
+  useEffect(() => {
+    if (!client) return;
+    if (!document.querySelector('script[src*="adsbygoogle"]')) {
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`;
+      script.crossOrigin = "anonymous";
+      document.head.appendChild(script);
+    }
+    try {
+      ((window as any).adsbygoogle = (window as any).adsbygoogle || []).push({});
+    } catch {}
+  }, [client]);
+  if (!client) {
+    return (
+      <div className="mx-auto my-4 flex h-24 w-full max-w-3xl items-center justify-center rounded-3xl border border-dashed border-orange-300 bg-white/50 px-4 text-center text-sm font-semibold text-slate-400 dark:border-orange-800 dark:bg-white/5">
+        📢 বিজ্ঞাপনের জায়গা — AdSense অনুমোদন পেলে এখানে বিজ্ঞাপন দেখাবে
+      </div>
+    );
+  }
+  return (
+    <div className="mx-auto my-4 w-full max-w-3xl overflow-hidden rounded-3xl">
+      <ins
+        className="adsbygoogle"
+        style={{ display: "block" }}
+        data-ad-client={client}
+        data-ad-slot={slot || process.env.NEXT_PUBLIC_ADSENSE_SLOT || ""}
+        data-ad-format="auto"
+        data-full-width-responsive="true"
+      />
+    </div>
+  );
+}
+
 export default function Home() {
   const { data: session } = authClient.useSession();
   const router = useRouter();
@@ -658,6 +695,7 @@ export default function Home() {
           </div>
         )}
 
+        <div className="px-5"><AdBanner /></div>
         <section className="px-5 text-center">
           <span className="inline-block rounded-full border border-orange-200 bg-white px-4 py-1.5 text-sm font-semibold text-neon-700 dark:border-orange-800 dark:bg-[#241708] dark:text-neon-400">
             ✨ সব কাজের জন্য একটাই এআই — কোড • কথা • তৈরি
