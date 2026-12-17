@@ -40,6 +40,20 @@ export default function TigerAI() {
       <p>Made in Bangladesh 🇧🇩</p>
       {/* Code likhbe, review korbe,
           vul hole thik korbe */}
+      {liveCall && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-orange-500 via-orange-400 to-yellow-400 px-6 text-center text-white">
+          <p className="animate-bounce text-8xl">🐯</p>
+          <h2 className="mt-4 text-3xl font-black">Tiger AI</h2>
+          <p className="mt-1 font-semibold">লাইভ কথা হচ্ছে…</p>
+          <p className="mt-6 min-h-8 text-xl font-bold">
+            {listening ? "🎙️ শুনছি, বলো…" : loading ? "🤔 ভাবছি…" : speaking ? "🔊 বলছি…" : "একটু দাঁড়াও…"}
+          </p>
+          {input && <p className="mt-3 max-w-md rounded-3xl bg-white/20 px-5 py-3 font-medium">{input}</p>}
+          <button onClick={endLiveCall} className="mt-10 rounded-full bg-red-600 px-8 py-4 text-lg font-black shadow-xl">
+            📵 কথা শেষ করো
+          </button>
+        </div>
+      )}
     </main>
   );
 }`;
@@ -91,6 +105,8 @@ export default function Home() {
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [panelTab, setPanelTab] = useState<"preview" | "code">("preview");
   const [research, setResearch] = useState(false);
+  const [liveCall, setLiveCall] = useState(false);
+  const liveCallRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
   const voiceReplyRef = useRef(false);
@@ -137,7 +153,7 @@ export default function Home() {
     localStorage.setItem("tiger-theme", next ? "dark" : "light");
   }
 
-  function speak(text: string) {
+  function speak(text: string, onDone?: () => void) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     // ইংরেজি নাম/শব্দ বাংলা উচ্চারণে বদলে দাও, যাতে কণ্ঠ ঠিকমতো বলে
     const clean = text
@@ -171,8 +187,8 @@ export default function Home() {
       utter.rate = 0.92;
       utter.pitch = 1.05;
       if (i === sentences.length - 1) {
-        utter.onend = () => setSpeaking(false);
-        utter.onerror = () => setSpeaking(false);
+        utter.onend = () => { setSpeaking(false); onDone?.(); };
+        utter.onerror = () => { setSpeaking(false); onDone?.(); };
       }
       synth.speak(utter);
     });
@@ -188,6 +204,66 @@ export default function Home() {
     setVoiceReply(next);
     voiceReplyRef.current = next;
     if (!next) stopSpeaking();
+  }
+
+  function startLiveListening() {
+    if (!liveCallRef.current) return;
+    const Recognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!Recognition) {
+      setVoiceError("এই ব্রাউজারে কণ্ঠ শোনা যাচ্ছে না। Chrome বা Edge ব্রাউজারে খুলে চেষ্টা করো।");
+      setLiveCall(false);
+      liveCallRef.current = false;
+      return;
+    }
+    const recognition = new Recognition();
+    recognitionRef.current = recognition;
+    recognition.lang = "bn-BD";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.onresult = (event: any) => {
+      let transcript = "";
+      let isFinal = false;
+      for (const result of Array.from(event.results) as any[]) {
+        transcript += result[0].transcript;
+        if (result.isFinal) isFinal = true;
+      }
+      setInput(transcript);
+      if (isFinal && transcript.trim()) send(transcript.trim());
+    };
+    recognition.onerror = (event: any) => {
+      setListening(false);
+      if (event.error === "not-allowed") {
+        setVoiceError("মাইক্রোফোনের অনুমতি দাও, তারপর আবার চেষ্টা করো।");
+        setLiveCall(false);
+        liveCallRef.current = false;
+      } else if (liveCallRef.current) {
+        setTimeout(startLiveListening, 800);
+      }
+    };
+    recognition.onend = () => setListening(false);
+    setListening(true);
+    try { recognition.start(); } catch { setListening(false); }
+  }
+
+  function startLiveCall() {
+    if (!session?.user) {
+      router.push("/login");
+      return;
+    }
+    setVoiceError("");
+    setLiveCall(true);
+    liveCallRef.current = true;
+    setVoiceReply(true);
+    voiceReplyRef.current = true;
+    speak("আসসালামু আলাইকুম প্রিন্স, আমি টাইগার এআই। বলো, কী সাহায্য করতে পারি?", startLiveListening);
+  }
+
+  function endLiveCall() {
+    setLiveCall(false);
+    liveCallRef.current = false;
+    recognitionRef.current?.stop();
+    setListening(false);
+    stopSpeaking();
   }
 
   function toggleListening() {
@@ -275,7 +351,8 @@ export default function Home() {
             : undefined,
         },
       ]);
-      if (voiceReplyRef.current) speak(reply);
+      if (liveCallRef.current) speak(reply, startLiveListening);
+      else if (voiceReplyRef.current) speak(reply);
     } catch {
       const reply = "যোগাযোগে সমস্যা হয়েছে, আবার চেষ্টা করো।";
       setMessages([...next, { role: "assistant", content: reply }]);
@@ -546,6 +623,12 @@ export default function Home() {
                 <Paperclip size={16} /> ফাইল
                 <input type="file" multiple className="hidden" onChange={onFiles} />
               </label>
+              <button
+                onClick={startLiveCall}
+                className="btn-neon flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold text-white"
+              >
+                📞 লাইভ কথা বলো
+              </button>
               <button
                 onClick={toggleListening}
                 className={listening ? "btn-neon flex animate-pulse items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-white" : "btn-ghost-neon flex items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800"}
