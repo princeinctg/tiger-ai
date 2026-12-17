@@ -124,6 +124,7 @@ export default function Home() {
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [panelTab, setPanelTab] = useState<"preview" | "code">("preview");
   const [research, setResearch] = useState(false);
+  const [deep, setDeep] = useState(false);
   const [liveCall, setLiveCall] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showDeploy, setShowDeploy] = useState(false);
@@ -486,6 +487,7 @@ export default function Home() {
           messages: [...messages, { role: "user", content }],
           attachments,
           research,
+          deep,
           userName: session?.user?.name || "",
         }),
       });
@@ -964,6 +966,14 @@ export default function Home() {
                 aria-label="কণ্ঠে উত্তর"
               >
                 {voiceReply ? <Volume2 size={18} /> : <VolumeX size={18} />}
+              </button>
+              <button
+                onClick={() => setDeep(!deep)}
+                title="গভীর ভাবো — বেশি গবেষণা করে উত্তর"
+                className={deep ? "btn-neon flex h-10 items-center justify-center gap-1 rounded-full px-3 text-sm font-bold text-white" : "btn-ghost-neon flex h-10 items-center justify-center gap-1 rounded-full border border-orange-200 px-3 text-sm font-bold dark:border-orange-800"}
+                aria-label="গভীর ভাবো"
+              >
+                🧠 গভীর
               </button>
               <button
                 onClick={() => setResearch(!research)}

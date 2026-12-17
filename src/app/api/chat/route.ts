@@ -76,11 +76,15 @@ async function fetchPageText(url: string): Promise<string> {
   }
 }
 
+const DEEP_INSTRUCTION = `
+- DEEP THINK MODE (গভীর ভাবো): Think much harder and research deeply before answering. Break the question into parts, search the web for current facts from several angles, compare sources, check for contradictions, and reason step by step. Give a thorough, well-structured answer in Bangla: short summary first, then details with evidence, then conclusion/recommendation. Cite sources. If sources disagree, say so. Never rush; depth and accuracy matter more than speed.`;
+let deepMode = false;
 function systemInstruction(userName: string) {
+  const base = deepMode ? BASE_SYSTEM_INSTRUCTION + DEEP_INSTRUCTION : BASE_SYSTEM_INSTRUCTION;
   return userName
-    ? BASE_SYSTEM_INSTRUCTION +
+    ? base +
         `\n- The user's name is "${userName}" (the name they signed up with). Address them by this name naturally in your replies, like a friend.`
-    : BASE_SYSTEM_INSTRUCTION;
+    : base;
 }
 
 async function callOpenAI(messages: Msg[], userName = ""): Promise<string> {
@@ -150,12 +154,15 @@ export async function POST(req: NextRequest) {
   let messages: Msg[] = [];
   let attachments: Attachment[] = [];
   let research = false;
+  let deep = false;
   let userName = "";
   try {
     const body = await req.json();
     messages = Array.isArray(body?.messages) ? body.messages : [];
     attachments = Array.isArray(body?.attachments) ? body.attachments.slice(0, 4) : [];
     research = body?.research === true;
+    deep = body?.deep === true;
+    deepMode = deep;
     userName = typeof body?.userName === "string" ? body.userName.slice(0, 60) : "";
   } catch {
     return json({ error: "Invalid request" }, { status: 400 });
@@ -212,7 +219,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const wantResearch = research || RESEARCH_WORDS.test(last);
+  const wantResearch = deep || research || RESEARCH_WORDS.test(last);
 
   async function callGemini(withSearch: boolean, modelOverride?: string) {
     return fetch(
@@ -381,7 +388,7 @@ export async function POST(req: NextRequest) {
           .filter((c: any) => c?.web?.uri)
           .map((c: any) => [c.web.uri, c.web.title || c.web.uri])
       ).entries(),
-    ].slice(0, 5);
+    ].slice(0, deep ? 10 : 5);
     if (sources.length) {
       reply +=
         "\n\nউৎস:\n" +
