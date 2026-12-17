@@ -36,7 +36,7 @@ async function sendOtpEmail(email: string, otp: string) {
         htmlContent: html,
       }),
     });
-    if (!res.ok) throw new Error(`Brevo email failed (${res.status})`);
+    if (!res.ok) throw new Error(`Brevo email failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
     return;
   }
   if (process.env.RESEND_API_KEY) {
