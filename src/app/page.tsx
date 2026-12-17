@@ -73,6 +73,7 @@ export default function Home() {
     const isDark = saved === "dark";
     setDark(isDark);
     document.documentElement.classList.toggle("dark", isDark);
+    if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
@@ -92,21 +93,43 @@ export default function Home() {
 
   function speak(text: string) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    // ইংরেজি নাম/শব্দ বাংলা উচ্চারণে বদলে দাও, যাতে কণ্ঠ ঠিকমতো বলে
     const clean = text
       .replace(/```[\s\S]*?```/g, " কোডটা পর্দায় দেখো। ")
+      .replace(/Md\.? Ifti Araf Prince/gi, "মোহাম্মদ ইফতি আরাফ প্রিন্স")
+      .replace(/Ifti Araf Prince/gi, "ইফতি আরাফ প্রিন্স")
+      .replace(/Tiger AI/gi, "টাইগার এআই")
+      .replace(/Made in Bangladesh/gi, "মেড ইন বাংলাদেশ")
+      .replace(/Developer/gi, "ডেভেলপার")
+      .replace(/website/gi, "ওয়েবসাইট")
+      .replace(/download/gi, "ডাউনলোড")
+      .replace(/\bAI\b/g, "এআই")
       .replace(/[#*_`>]/g, "")
+      .replace(/https?:\/\/\S+/g, " লিংকটা পর্দায় দেখো ")
       .trim();
     if (!clean) return;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(clean.slice(0, 1200));
-    utter.lang = "bn-BD";
-    const banglaVoice = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("bn"));
-    if (banglaVoice) utter.voice = banglaVoice;
-    utter.rate = 0.95;
-    utter.onend = () => setSpeaking(false);
-    utter.onerror = () => setSpeaking(false);
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const voices = synth.getVoices();
+    const banglaVoice =
+      voices.find((v) => v.lang.toLowerCase() === "bn-bd") ||
+      voices.find((v) => v.lang.toLowerCase().startsWith("bn") && /google/i.test(v.name)) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith("bn"));
+    // বাক্য ভাগ করে বললে শুনতে স্বাভাবিক লাগে
+    const sentences = clean.slice(0, 1600).match(/[^।.!?\n]+[।.!?]?/g) || [clean];
     setSpeaking(true);
-    window.speechSynthesis.speak(utter);
+    sentences.forEach((sentence, i) => {
+      const utter = new SpeechSynthesisUtterance(sentence.trim());
+      utter.lang = "bn-BD";
+      if (banglaVoice) utter.voice = banglaVoice;
+      utter.rate = 0.92;
+      utter.pitch = 1.05;
+      if (i === sentences.length - 1) {
+        utter.onend = () => setSpeaking(false);
+        utter.onerror = () => setSpeaking(false);
+      }
+      synth.speak(utter);
+    });
   }
 
   function stopSpeaking() {
