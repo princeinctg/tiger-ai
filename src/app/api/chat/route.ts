@@ -223,7 +223,6 @@ export async function POST(req: NextRequest) {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemInstruction(userName) }] },
           contents,
-          generationConfig: { thinkingConfig: { thinkingBudget: 0 } },
           ...(withSearch ? { tools: [{ google_search: {} }] } : {}),
         }),
       }

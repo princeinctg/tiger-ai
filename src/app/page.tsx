@@ -136,6 +136,7 @@ export default function Home() {
   const [newKey, setNewKey] = useState("");
   const [keyName, setKeyName] = useState("আমার অ্যাপ");
   const [envVars, setEnvVars] = useState<{ key: string; value: string }[]>([]);
+  const [showTools, setShowTools] = useState(false);
   const liveCallRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -867,6 +868,10 @@ export default function Home() {
               className="w-full resize-none bg-transparent px-2 py-1 outline-none"
             />
             <div className="flex flex-wrap items-center gap-2">
+              <button onClick={() => setShowTools(!showTools)} title="সব সুবিধা" className={showTools ? "btn-neon flex h-10 w-10 items-center justify-center rounded-full text-xl font-bold text-white" : "btn-ghost-neon flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 text-xl font-bold dark:border-orange-800"}>
+                {showTools ? "×" : "＋"}
+              </button>
+              {showTools && (<>
               <label title="ক্যামেরা দিয়ে ছবি তোলো" className="btn-ghost-neon flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-orange-200 text-lg dark:border-orange-800">
                 <Camera size={18} />
                 <input type="file" accept="image/*" capture="environment" className="hidden" onChange={onFiles} />
@@ -913,13 +918,14 @@ export default function Home() {
                 className={research ? "btn-neon flex h-10 w-10 items-center justify-center rounded-full text-white" : "btn-ghost-neon flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 dark:border-orange-800"}
                 aria-label="ব্রাউজার গবেষণা"
               >
-                <Globe size={16} /> {research ? "গবেষণা চালু" : "গবেষণা"}
+                <Globe size={18} />
               </button>
               {speaking && (
                 <button onClick={stopSpeaking} className="btn-ghost-neon flex items-center gap-1.5 rounded-full border border-orange-200 px-3 py-1.5 text-sm font-medium dark:border-orange-800" aria-label="বলা থামাও">
                   <Square size={14} /> বলা থামাও
                 </button>
               )}
+              </>)}
               <button onClick={() => send()} disabled={loading} className="btn-neon ml-auto rounded-full p-3 text-white disabled:opacity-50" aria-label="Send">
                 <span className="relative"><Send size={18} /><span className="absolute -right-2 -top-2 text-[10px]">🐯</span></span>
               </button>
