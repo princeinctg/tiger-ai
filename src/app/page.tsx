@@ -141,6 +141,12 @@ export default function Home() {
   const [showIdeas, setShowIdeas] = useState(false);
   const [showAppHelp, setShowAppHelp] = useState(false);
   const [showConnect, setShowConnect] = useState(false);
+  const [showSecurity, setShowSecurity] = useState(false);
+  const [email2Step, setEmail2Step] = useState(false);
+  const [secPassword, setSecPassword] = useState("");
+  const [totpUri, setTotpUri] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [secMsg, setSecMsg] = useState("");
   const [connectMsg, setConnectMsg] = useState<Record<string, string>>({});
   const [connectTokens, setConnectTokens] = useState<Record<string, string>>({});
   const [customName, setCustomName] = useState("");
@@ -731,6 +737,7 @@ export default function Home() {
           <div className="mx-5 mb-2 space-y-1 rounded-3xl border border-orange-100 bg-white p-3 shadow-lg dark:border-orange-900/40 dark:bg-[#1c1207] lg:hidden">
             <button onClick={() => { setShowMenu(false); startLiveCall(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🐯📞 লাইভ কথা বলো</button>
             <button onClick={() => { setShowMenu(false); setShowConnect(true); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🔌 সেবা যুক্ত করো</button>
+            <button onClick={() => { setShowMenu(false); setEmail2Step(localStorage.getItem("tiger-2step-email") === "on"); setShowSecurity(true); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🔐 নিরাপত্তা (দুই ধাপ)</button>
             <button onClick={() => { setShowMenu(false); openKeys(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🔑 API চাবি</button>
             <button onClick={() => { setShowMenu(false); setShowHistory(true); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🗂️ আগের কথা</button>
             {installPrompt && (
@@ -1139,7 +1146,44 @@ export default function Home() {
           </button>
         </div>
       )}
-      </main>
+      
+      {showSecurity && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowSecurity(false)}>
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl dark:bg-[#1c1207]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-black">🔐 নিরাপত্তা</h2>
+              <button onClick={() => setShowSecurity(false)} className="rounded-full border border-orange-200 px-3 py-1 font-bold dark:border-orange-800">✕</button>
+            </div>
+            <div className="mt-4 rounded-2xl border border-orange-100 p-4 dark:border-orange-900/40">
+              <p className="font-bold">✉️ ইমেইল কোডে দুই ধাপ</p>
+              <p className="mt-1 text-sm text-slate-500">চালু থাকলে গোপন শব্দের পর ইমেইলের কোডও বসাতে হবে। নিজের ইচ্ছায় চালু/বন্ধ করো।</p>
+              <button onClick={() => { const v = !email2Step; setEmail2Step(v); localStorage.setItem("tiger-2step-email", v ? "on" : "off"); setSecMsg(v ? "✅ ইমেইল দুই ধাপ চালু হলো" : "ইমেইল দুই ধাপ বন্ধ হলো"); }} className="btn-neon mt-3 rounded-full px-4 py-2 font-bold text-white">
+                {email2Step ? "বন্ধ করো" : "চালু করো"}
+              </button>
+              <span className="ml-2 font-bold">{email2Step ? "🟢 চালু" : "⚪ বন্ধ"}</span>
+            </div>
+            <div className="mt-4 rounded-2xl border border-orange-100 p-4 dark:border-orange-900/40">
+              <p className="font-bold">📱 Google Authenticator অ্যাপ</p>
+              <p className="mt-1 text-sm text-slate-500">গোপন শব্দ বসিয়ে চালু করো, তারপর QR ছবিটা Authenticator অ্যাপে স্ক্যান করো।</p>
+              <input type="password" value={secPassword} onChange={(e) => setSecPassword(e.target.value)} placeholder="তোমার গোপন শব্দ" className="mt-2 w-full rounded-2xl border border-orange-200 px-3 py-2 text-sm outline-none focus:border-orange-400 dark:border-orange-800 dark:bg-[#1a1206]" />
+              <div className="mt-2 flex gap-2">
+                <button onClick={async () => { const { data, error } = await (authClient.twoFactor as any).enable({ password: secPassword }); if (error) setSecMsg(error.message || "চালু করা যায়নি"); else { setTotpUri(data.totpURI); setSecMsg("QR স্ক্যান করে অ্যাপের কোডটা বসাও"); } }} className="btn-neon rounded-full px-4 py-2 font-bold text-white">চালু করো</button>
+                <button onClick={async () => { const { error } = await (authClient.twoFactor as any).disable({ password: secPassword }); setSecMsg(error ? (error.message || "বন্ধ করা যায়নি") : "Authenticator বন্ধ হলো"); setTotpUri(""); }} className="rounded-full border border-orange-200 px-4 py-2 font-bold dark:border-orange-800">বন্ধ করো</button>
+              </div>
+              {totpUri && (
+                <div className="mt-3 text-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(totpUri)}`} alt="Authenticator QR" className="mx-auto rounded-2xl" />
+                  <input value={totpCode} onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="অ্যাপের ৬ সংখ্যার কোড" className="mt-3 w-full rounded-2xl border border-orange-200 px-3 py-2 text-center text-lg font-black tracking-[0.3em] outline-none focus:border-orange-400 dark:border-orange-800 dark:bg-[#1a1206]" />
+                  <button onClick={async () => { const { error } = await (authClient.twoFactor as any).verifyTotp({ code: totpCode }); setSecMsg(error ? (error.message || "কোড মেলেনি") : "✅ Authenticator চালু হয়ে গেছে"); if (!error) setTotpUri(""); }} className="btn-neon mt-2 rounded-full px-4 py-2 font-bold text-white">কোড মিলিয়ে চালু করো</button>
+                </div>
+              )}
+            </div>
+            {secMsg && <p className="mt-3 rounded-2xl bg-orange-50 px-4 py-3 text-sm font-semibold dark:bg-orange-950/40">{secMsg}</p>}
+          </div>
+        </div>
+      )}
+</main>
 
       {showHistory && (
         <div className="fixed inset-0 z-50 bg-black/40 lg:hidden" onClick={() => setShowHistory(false)}>

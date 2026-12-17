@@ -6,7 +6,7 @@ import { authClient } from "@/lib/auth-client";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "signup" | "otp" | "forgot" | "reset" | "code-login" | "code-verify">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "otp" | "forgot" | "reset" | "code-login" | "code-verify" | "totp">("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -14,6 +14,9 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("twofactor") === "1" && mode === "signin") {
+    setTimeout(() => setMode("totp"), 0);
+  }
 
   async function signUp(e: React.FormEvent) {
     e.preventDefault();
@@ -101,11 +104,27 @@ export default function LoginPage() {
     router.push("/");
   }
 
+  async function totpVerify(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError("");
+    const { error } = await (authClient.twoFactor as any).verifyTotp({ code: otp });
+    setBusy(false);
+    if (error) { setError(error.message || "কোডটা ঠিক হয়নি, Authenticator অ্যাপ দেখে বসাও।"); return; }
+    router.push("/");
+  }
+
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setError("");
-    const { error } = await authClient.signIn.email({ email, password });
+    const { data, error } = await authClient.signIn.email({ email, password });
     setBusy(false);
+    if (!error && (data as any)?.twoFactorRedirect) { setMode("totp"); return; }
+    if (!error && typeof window !== "undefined" && localStorage.getItem("tiger-2step-email") === "on") {
+      await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
+      setNotice("দুই ধাপ চালু আছে — ইমেইলে কোড পাঠানো হয়েছে, কোডটা বসাও।");
+      setMode("code-verify");
+      return;
+    }
     if (error) {
       if (/verif/i.test(error.message || "")) {
         setNotice("আগে ইমেইলের কোড দিয়ে হিসাব চালু করো।");
@@ -145,7 +164,7 @@ export default function LoginPage() {
         </button>
         <p className="my-4 text-center text-xs text-slate-400">— অথবা ইমেইল দিয়ে —</p>
 
-        {mode !== "otp" && mode !== "forgot" && mode !== "reset" && mode !== "code-login" && mode !== "code-verify" && (
+        {mode !== "otp" && mode !== "forgot" && mode !== "reset" && mode !== "code-login" && mode !== "code-verify" && mode !== "totp" && (
           <div className="mb-4 flex rounded-full bg-orange-50 p-1 dark:bg-orange-950/40">
             <button onClick={() => setMode("signin")} className={`flex-1 rounded-full py-2 text-sm font-semibold ${mode === "signin" ? "btn-neon text-white" : ""}`}>ঢোকো</button>
             <button onClick={() => setMode("signup")} className={`flex-1 rounded-full py-2 text-sm font-semibold ${mode === "signup" ? "btn-neon text-white" : ""}`}>হিসাব খোলো</button>
@@ -155,7 +174,15 @@ export default function LoginPage() {
         {notice && <p className="mb-3 rounded-2xl bg-green-50 px-4 py-3 text-sm font-medium text-green-700 dark:bg-green-950/40 dark:text-green-300">{notice}</p>}
         {error && <p className="mb-3 rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-600 dark:bg-red-950/40">{error}</p>}
 
-        {mode === "code-login" ? (
+        {mode === "totp" ? (
+          <form onSubmit={totpVerify} className="space-y-3">
+            <p className="text-center text-sm text-slate-500">🔐 Google Authenticator অ্যাপের ৬ সংখ্যার কোডটা বসাও</p>
+            <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="৬ সংখ্যার কোড" className={`${inputCls} text-center text-2xl font-black tracking-[0.4em]`} required />
+            <button disabled={busy || otp.length !== 6} className="btn-neon w-full rounded-full px-4 py-3 font-bold text-white disabled:opacity-50">
+              {busy ? "দেখছি…" : "কোড বসিয়ে ঢোকো"}
+            </button>
+          </form>
+        ) : mode === "code-login" ? (
           <form onSubmit={codeLogin} className="space-y-3">
             <p className="text-center text-sm text-slate-500">🔐 দুই ধাপে ঢোকো — ইমেইল দাও, কোড পাঠাচ্ছি।</p>
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ইমেইল" className={inputCls} required />
