@@ -199,9 +199,9 @@ export async function POST(req: NextRequest) {
 
   const wantResearch = research || RESEARCH_WORDS.test(last);
 
-  async function callGemini(withSearch: boolean) {
+  async function callGemini(withSearch: boolean, modelOverride?: string) {
     return fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${modelOverride || model}:generateContent`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey as string },
@@ -270,8 +270,14 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    let res = await callGemini(wantResearch);
+    let res = await callGemini(
+      wantResearch,
+      wantResearch ? process.env.GEMINI_SEARCH_MODEL || "gemini-2.5-flash" : undefined
+    );
     let usedSearch = wantResearch;
+    if (!res.ok && wantResearch) {
+      res = await callGemini(true);
+    }
     if (!res.ok && wantResearch) {
       // গবেষণা ব্যর্থ হলে সাধারণভাবে উত্তর দাও
       res = await callGemini(false);
