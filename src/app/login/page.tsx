@@ -6,7 +6,7 @@ import { authClient } from "@/lib/auth-client";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "signup" | "otp">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "otp" | "forgot" | "reset">("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,6 +46,34 @@ export default function LoginPage() {
     setBusy(false);
     if (error) setError(error.message || "কোড পাঠানো যায়নি, একটু পরে চেষ্টা করো।");
     else setNotice("নতুন কোড পাঠানো হয়েছে, ইমেইল দেখো।");
+  }
+
+  async function forgot(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError("");
+    const { error } = await authClient.emailOtp.requestPasswordReset({ email });
+    setBusy(false);
+    if (error) {
+      setError(error.message || "কোড পাঠানো যায়নি, ইমেইলটা মিলিয়ে দেখো।");
+      return;
+    }
+    setNotice("তোমার ইমেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে। কোড আর নতুন গোপন শব্দ বসাও।");
+    setMode("reset");
+  }
+
+  async function reset(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError("");
+    const { error } = await authClient.emailOtp.resetPassword({ email, otp, password });
+    setBusy(false);
+    if (error) {
+      setError(error.message || "কোডটা ঠিক হয়নি, আবার দেখে বসাও।");
+      return;
+    }
+    setNotice("গোপন শব্দ বদলে গেছে। এখন নতুন গোপন শব্দ দিয়ে ঢোকো।");
+    setPassword("");
+    setOtp("");
+    setMode("signin");
   }
 
   async function signIn(e: React.FormEvent) {
@@ -92,7 +120,7 @@ export default function LoginPage() {
         </button>
         <p className="my-4 text-center text-xs text-slate-400">— অথবা ইমেইল দিয়ে —</p>
 
-        {mode !== "otp" && (
+        {mode !== "otp" && mode !== "forgot" && mode !== "reset" && (
           <div className="mb-4 flex rounded-full bg-orange-50 p-1 dark:bg-orange-950/40">
             <button onClick={() => setMode("signin")} className={`flex-1 rounded-full py-2 text-sm font-semibold ${mode === "signin" ? "btn-neon text-white" : ""}`}>ঢোকো</button>
             <button onClick={() => setMode("signup")} className={`flex-1 rounded-full py-2 text-sm font-semibold ${mode === "signup" ? "btn-neon text-white" : ""}`}>হিসাব খোলো</button>
@@ -102,7 +130,25 @@ export default function LoginPage() {
         {notice && <p className="mb-3 rounded-2xl bg-green-50 px-4 py-3 text-sm font-medium text-green-700 dark:bg-green-950/40 dark:text-green-300">{notice}</p>}
         {error && <p className="mb-3 rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-600 dark:bg-red-950/40">{error}</p>}
 
-        {mode === "otp" ? (
+        {mode === "forgot" ? (
+          <form onSubmit={forgot} className="space-y-3">
+            <p className="text-center text-sm text-slate-500">গোপন শব্দ ভুলে গেছ? ইমেইল দাও, কোড পাঠাচ্ছি।</p>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ইমেইল" className={inputCls} required />
+            <button disabled={busy} className="btn-neon w-full rounded-full px-4 py-3 font-bold text-white disabled:opacity-50">
+              {busy ? "পাঠাচ্ছি…" : "কোড পাঠাও"}
+            </button>
+            <button type="button" onClick={() => setMode("signin")} className="w-full text-sm font-semibold text-neon-700 dark:text-neon-400">ফিরে যাও</button>
+          </form>
+        ) : mode === "reset" ? (
+          <form onSubmit={reset} className="space-y-3">
+            <p className="text-center text-sm text-slate-500">{email} — এই ইমেইলে যাওয়া কোডটা বসাও</p>
+            <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="৬ সংখ্যার কোড" className={`${inputCls} text-center text-2xl font-black tracking-[0.4em]`} required />
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="নতুন গোপন শব্দ (কমপক্ষে ৬ অক্ষর)" className={inputCls} required minLength={6} />
+            <button disabled={busy || otp.length !== 6} className="btn-neon w-full rounded-full px-4 py-3 font-bold text-white disabled:opacity-50">
+              {busy ? "বদলাচ্ছি…" : "নতুন গোপন শব্দ বসাও"}
+            </button>
+          </form>
+        ) : mode === "otp" ? (
           <form onSubmit={verifyOtp} className="space-y-3">
             <p className="text-center text-sm text-slate-500">{email} — এই ইমেইলে যাওয়া কোডটা বসাও</p>
             <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="৬ সংখ্যার কোড" className={`${inputCls} text-center text-2xl font-black tracking-[0.4em]`} required />
@@ -123,6 +169,11 @@ export default function LoginPage() {
             <button disabled={busy} className="btn-neon w-full rounded-full px-4 py-3 font-bold text-white disabled:opacity-50">
               {busy ? "একটু দাঁড়াও…" : mode === "signup" ? "হিসাব খোলো, কোড পাঠাও" : "ঢোকো"}
             </button>
+            {mode === "signin" && (
+              <button type="button" onClick={() => setMode("forgot")} className="w-full text-sm font-semibold text-neon-700 dark:text-neon-400">
+                গোপন শব্দ ভুলে গেছ?
+              </button>
+            )}
           </form>
         )}
 
