@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { emailOTP, twoFactor } from "better-auth/plugins";
+import { passkey } from "@better-auth/passkey";
 import { MongoClient } from "mongodb";
 import nodemailer from "nodemailer";
 
@@ -100,6 +101,7 @@ export const auth = betterAuth({
       },
     }),
     twoFactor({ issuer: "Tiger AI" }),
+    passkey({ rpName: "Tiger AI" }),
   ],
 });
 export type Auth = typeof auth;
