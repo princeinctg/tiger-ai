@@ -186,7 +186,7 @@ export async function POST(req: NextRequest) {
       a &&
       typeof a.data === "string" &&
       a.data.length < 14000000 &&
-      /^(image|video)\//.test(a.mimeType || "")
+      (/^(image|video)\//.test(a.mimeType || "") || a.mimeType === "application/pdf")
   );
   if (contents.length) {
     for (const a of validAttachments) {
