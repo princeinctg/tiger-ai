@@ -130,6 +130,9 @@ async function callClaude(messages: Msg[]): Promise<string> {
   return (data?.content || []).map((c: any) => c.text || "").join("");
 }
 
+const IMAGE_WORDS =
+  /(ছবি|image|picture|photo|drawing|poster|লোগো|logo).*(বানাও|বানিয়ে|তৈরি|আঁকো|generate|create|make|draw)|(বানাও|তৈরি করো|generate|create|make|draw).*(ছবি|image|picture|photo|poster|লোগো|logo)|ছবি বানাও|image generate/i;
+
 const STRONG_WORDS =
   /code|কোড|app|অ্যাপ|game|গেম|website|ওয়েবসাইট|banaw|banao|বানাও|বানিয়ে|fix|error|bug|ভুল|ঠিক কর|project|প্রজেক্ট/i;
 
@@ -212,6 +215,42 @@ export async function POST(req: NextRequest) {
         }),
       }
     );
+  }
+
+  // ছবি বানানো
+  if (IMAGE_WORDS.test(last) && !validAttachments.length) {
+    try {
+      const imageModel = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image";
+      const imgRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${imageModel}:generateContent`,
+        {
+          method: "POST",
+          signal: AbortSignal.timeout(120000),
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey as string },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: last }] }],
+          }),
+        }
+      );
+      if (imgRes.ok) {
+        const imgData = await imgRes.json();
+        const parts = imgData?.candidates?.[0]?.content?.parts || [];
+        const imgPart = parts.find((x: any) => x.inlineData?.data);
+        const textPart = parts.map((x: any) => x.text || "").join("").trim();
+        if (imgPart) {
+          return json({
+            reply: textPart || "তোমার ছবি তৈরি! 🐯 নিচে দেখো, চাইলে নামিয়ে নাও।",
+            configured: true,
+            image: {
+              mimeType: imgPart.inlineData.mimeType || "image/png",
+              data: imgPart.inlineData.data,
+            },
+          });
+        }
+      }
+    } catch {
+      // ছবি ব্যর্থ হলে সাধারণ উত্তরে যাও
+    }
   }
 
   // Strong mode: বড় কাজে সব মডেল একসাথে, সেরাটা মিলিয়ে উত্তর

@@ -7,7 +7,7 @@ import {
   Code2, Bug, BookOpen, Zap, Sparkles, Play, X, Mic, Volume2, VolumeX, Square, Eye, ExternalLink, Download, Globe,
 } from "lucide-react";
 
-type Msg = { role: "user" | "assistant"; content: string };
+type Msg = { role: "user" | "assistant"; content: string; image?: string };
 type Chat = { id: string; title: string; messages: Msg[]; updated: number };
 type Attachment = {
   name: string;
@@ -117,7 +117,15 @@ export default function Home() {
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, loading]);
   useEffect(() => {
-    if (loadedRef.current) localStorage.setItem("tiger-chats", JSON.stringify(chats.slice(0, 50)));
+    if (loadedRef.current) localStorage.setItem(
+        "tiger-chats",
+        JSON.stringify(
+          chats.slice(0, 50).map((c) => ({
+            ...c,
+            messages: c.messages.map((m) => ({ role: m.role, content: m.content })),
+          }))
+        )
+      );
   }, [chats]);
 
   function toggleDark() {
@@ -251,11 +259,29 @@ export default function Home() {
       });
       const data = await res.json();
       const reply = data.reply || data.error || "কিছু একটা ভুল হয়েছে, আবার চেষ্টা করো।";
-      setMessages([...next, { role: "assistant", content: reply }]);
+      setMessages([
+        ...next,
+        {
+          role: "assistant",
+          content: reply,
+          image: data.image?.data
+            ? `data:${data.image.mimeType || "image/png"};base64,${data.image.data}`
+            : undefined,
+        },
+      ]);
       if (voiceReplyRef.current) speak(reply);
     } catch {
       const reply = "যোগাযোগে সমস্যা হয়েছে, আবার চেষ্টা করো।";
-      setMessages([...next, { role: "assistant", content: reply }]);
+      setMessages([
+        ...next,
+        {
+          role: "assistant",
+          content: reply,
+          image: data.image?.data
+            ? `data:${data.image.mimeType || "image/png"};base64,${data.image.data}`
+            : undefined,
+        },
+      ]);
       if (voiceReplyRef.current) speak(reply);
     } finally {
       setLoading(false);
@@ -438,6 +464,15 @@ export default function Home() {
                     </p>
                   )}
                   {m.content}
+                  {m.image && (
+                    <span className="mt-3 block">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={m.image} alt="Tiger AI বানানো ছবি" className="w-full rounded-2xl" />
+                      <a href={m.image} download="tiger-ai-image.png" className="btn-neon mt-2 inline-block rounded-full px-4 py-2 text-sm font-semibold text-white">
+                        ছবিটা নামিয়ে নাও
+                      </a>
+                    </span>
+                  )}
                 </div>
               </div>
             ))}
