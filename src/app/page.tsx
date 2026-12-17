@@ -137,6 +137,7 @@ export default function Home() {
   const [keyName, setKeyName] = useState("আমার অ্যাপ");
   const [envVars, setEnvVars] = useState<{ key: string; value: string }[]>([]);
   const [showTools, setShowTools] = useState(false);
+  const [showIdeas, setShowIdeas] = useState(false);
   const liveCallRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -934,12 +935,19 @@ export default function Home() {
             {fileError && <p className="px-2 pt-2 text-sm font-medium text-red-500">{fileError}</p>}
           </div>
 
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {SUGGESTIONS.map((s) => (
-              <button key={s.label} onClick={() => send(s.label)} className="btn-ghost-neon flex items-center gap-2 rounded-full border border-orange-200 bg-white px-4 py-2 text-sm font-medium dark:border-orange-800 dark:bg-[#1a1206]">
-                <s.icon size={16} className="text-neon-600" /> {s.label}
-              </button>
-            ))}
+          <div className="mt-4 flex flex-col items-center gap-2">
+            <button onClick={() => setShowIdeas(!showIdeas)} className="btn-neon flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold text-white">
+              🐯✨ কী বানাতে চাও? {showIdeas ? "▲" : "▼"}
+            </button>
+            {showIdeas && (
+              <div className="flex flex-wrap justify-center gap-2">
+                {SUGGESTIONS.map((s) => (
+                  <button key={s.label} onClick={() => { setShowIdeas(false); send(s.label); }} className="btn-ghost-neon flex items-center gap-2 rounded-full border border-orange-200 bg-white px-4 py-2 text-sm font-medium dark:border-orange-800 dark:bg-[#1a1206]">
+                    <s.icon size={16} className="text-neon-600" /> {s.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       {showKeys && (
