@@ -288,7 +288,7 @@ export default function Home() {
     liveCallRef.current = true;
     setVoiceReply(true);
     voiceReplyRef.current = true;
-    speak("আসসালামু আলাইকুম প্রিন্স, আমি টাইগার এআই। বলো, কী সাহায্য করতে পারি?", startLiveListening);
+    speak(`আসসালামু আলাইকুম ${session?.user?.name || "বন্ধু"}, আমি টাইগার এআই। বলো, কী সাহায্য করতে পারি?`, startLiveListening);
   }
 
   function endLiveCall() {
@@ -370,6 +370,7 @@ export default function Home() {
           messages: [...messages, { role: "user", content }],
           attachments,
           research,
+          userName: session?.user?.name || "",
         }),
       });
       const data = await res.json();

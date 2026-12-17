@@ -16,7 +16,7 @@ export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS });
 }
 
-const SYSTEM_INSTRUCTION = `You are Tiger AI, a coding assistant Made in Bangladesh. Developer: Md Ifti Araf Prince.
+const BASE_SYSTEM_INSTRUCTION = `You are Tiger AI, a coding assistant Made in Bangladesh. Developer: Md Ifti Araf Prince.
 Rules:
 - Always reply in Bangla by default, in Bengali script (খাঁটি বাংলা) — even if the user writes Roman Bangla/Banglish, still reply in Bengali script, never Banglish. Switch language only when the user writes in another language (for example English).
 - You write code for the user, review their code, and fix errors. Explain simply, step by step.
@@ -73,7 +73,14 @@ async function fetchPageText(url: string): Promise<string> {
   }
 }
 
-async function callOpenAI(messages: Msg[]): Promise<string> {
+function systemInstruction(userName: string) {
+  return userName
+    ? BASE_SYSTEM_INSTRUCTION +
+        `\n- The user's name is "${userName}" (the name they signed up with). Address them by this name naturally in your replies, like a friend.`
+    : BASE_SYSTEM_INSTRUCTION;
+}
+
+async function callOpenAI(messages: Msg[], userName = ""): Promise<string> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return "";
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -82,7 +89,7 @@ async function callOpenAI(messages: Msg[]): Promise<string> {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-      messages: [{ role: "system", content: SYSTEM_INSTRUCTION }, ...messages.slice(-20)],
+      messages: [{ role: "system", content: systemInstruction(userName) }, ...messages.slice(-20)],
     }),
   });
   if (!res.ok) return "";
@@ -90,7 +97,7 @@ async function callOpenAI(messages: Msg[]): Promise<string> {
   return data?.choices?.[0]?.message?.content || "";
 }
 
-async function callDeepSeek(messages: Msg[]): Promise<string> {
+async function callDeepSeek(messages: Msg[], userName = ""): Promise<string> {
   const key = process.env.DEEPSEEK_API_KEY;
   if (!key) return "";
   const res = await fetch("https://api.deepseek.com/chat/completions", {
@@ -99,7 +106,7 @@ async function callDeepSeek(messages: Msg[]): Promise<string> {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model: process.env.DEEPSEEK_MODEL || "deepseek-chat",
-      messages: [{ role: "system", content: SYSTEM_INSTRUCTION }, ...messages.slice(-20)],
+      messages: [{ role: "system", content: systemInstruction(userName) }, ...messages.slice(-20)],
     }),
   });
   if (!res.ok) return "";
@@ -107,7 +114,7 @@ async function callDeepSeek(messages: Msg[]): Promise<string> {
   return data?.choices?.[0]?.message?.content || "";
 }
 
-async function callClaude(messages: Msg[]): Promise<string> {
+async function callClaude(messages: Msg[], userName = ""): Promise<string> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return "";
   const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -121,7 +128,7 @@ async function callClaude(messages: Msg[]): Promise<string> {
     body: JSON.stringify({
       model: process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-20241022",
       max_tokens: 8192,
-      system: SYSTEM_INSTRUCTION,
+      system: systemInstruction(userName),
       messages: messages.slice(-20).map((m) => ({ role: m.role, content: m.content })),
     }),
   });
@@ -140,11 +147,13 @@ export async function POST(req: NextRequest) {
   let messages: Msg[] = [];
   let attachments: Attachment[] = [];
   let research = false;
+  let userName = "";
   try {
     const body = await req.json();
     messages = Array.isArray(body?.messages) ? body.messages : [];
     attachments = Array.isArray(body?.attachments) ? body.attachments.slice(0, 4) : [];
     research = body?.research === true;
+    userName = typeof body?.userName === "string" ? body.userName.slice(0, 60) : "";
   } catch {
     return json({ error: "Invalid request" }, { status: 400 });
   }
@@ -209,7 +218,7 @@ export async function POST(req: NextRequest) {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey as string },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+          systemInstruction: { parts: [{ text: systemInstruction(userName) }] },
           contents,
           ...(withSearch ? { tools: [{ google_search: {} }] } : {}),
         }),
@@ -293,9 +302,9 @@ export async function POST(req: NextRequest) {
       const answers = (
         await Promise.allSettled([
           geminiText(),
-          callOpenAI(messages),
-          callClaude(messages),
-          callDeepSeek(messages),
+          callOpenAI(messages, userName),
+          callClaude(messages, userName),
+          callDeepSeek(messages, userName),
         ])
       )
         .filter((r): r is PromiseFulfilledResult<string> => r.status === "fulfilled")
@@ -313,7 +322,7 @@ export async function POST(req: NextRequest) {
             method: "POST",
             headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey as string },
             body: JSON.stringify({
-              systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+              systemInstruction: { parts: [{ text: systemInstruction(userName) }] },
               contents: [{ role: "user", parts: [{ text: judgePrompt }] }],
             }),
           }
