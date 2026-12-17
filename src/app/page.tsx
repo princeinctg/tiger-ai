@@ -1,0 +1,243 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  Plus, Search, Moon, Sun, Send, Image as ImageIcon, Video, Paperclip,
+  Code2, Bug, BookOpen, Zap, Sparkles, Play, X,
+} from "lucide-react";
+
+type Msg = { role: "user" | "assistant"; content: string };
+
+const HISTORY = [
+  { group: "Today", items: ["E-commerce API banaw", "React bug fix koro", "Portfolio website Next.js e"] },
+  { group: "Yesterday", items: ["Recursion shohoj kore bujhaw", "SQL query likho", "Landing page UI design"] },
+];
+
+const SUGGESTIONS = [
+  { icon: Code2, label: "Website banaw" },
+  { icon: Bug, label: "Amar code debug koro" },
+  { icon: BookOpen, label: "Code bujhiye dao" },
+  { icon: Zap, label: "API banaw auth shoho" },
+];
+
+const SAMPLE_CODE = `// Tiger AI code panel
+export default function TigerAI() {
+  return (
+    <main>
+      <h1>Tiger AI</h1>
+      <p>Made in Bangladesh 🇧🇩</p>
+      {/* Code likhbe, review korbe,
+          vul hole thik korbe */}
+    </main>
+  );
+}`;
+
+export default function Home() {
+  const [dark, setDark] = useState(false);
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [files, setFiles] = useState<string[]>([]);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("tiger-theme");
+    const isDark = saved === "dark";
+    setDark(isDark);
+    document.documentElement.classList.toggle("dark", isDark);
+  }, []);
+
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, loading]);
+
+  function toggleDark() {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    localStorage.setItem("tiger-theme", next ? "dark" : "light");
+  }
+
+  async function send(text?: string) {
+    const content = (text ?? input).trim();
+    if (!content || loading) return;
+    const next: Msg[] = [...messages, { role: "user", content }];
+    setMessages(next);
+    setInput("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: next }),
+      });
+      const data = await res.json();
+      setMessages([...next, { role: "assistant", content: data.reply || data.error || "Kichu ekta vul hoise." }]);
+    } catch {
+      setMessages([...next, { role: "assistant", content: "Network error, abar try koro." }]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function onFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const names = Array.from(e.target.files || []).map((f) => f.name);
+    setFiles((prev) => [...prev, ...names]);
+    e.target.value = "";
+  }
+
+  return (
+    <div className="flex min-h-screen">
+      {/* Sidebar */}
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-purple-100 bg-white/70 p-4 dark:border-purple-900/40 dark:bg-[#120d24] lg:flex">
+        <button onClick={() => setMessages([])} className="btn-neon flex items-center justify-center gap-2 rounded-full px-4 py-2.5 font-semibold text-white">
+          <Plus size={18} /> New Chat
+        </button>
+        <div className="mt-4 flex items-center gap-2 rounded-full border border-purple-100 px-3 py-2 text-sm text-slate-500 dark:border-purple-900/40">
+          <Search size={16} /> Search chats…
+        </div>
+        {HISTORY.map((g) => (
+          <div key={g.group} className="mt-6">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{g.group}</p>
+            {g.items.map((item) => (
+              <button key={item} onClick={() => send(item)} className="btn-ghost-neon mt-1 block w-full rounded-xl border border-transparent px-3 py-2 text-left text-sm">
+                {item}
+              </button>
+            ))}
+          </div>
+        ))}
+        <div className="mt-auto rounded-2xl bg-purple-50 p-4 dark:bg-purple-950/40">
+          <p className="flex items-center gap-2 font-bold"><Sparkles size={16} className="text-neon-600" /> Tiger AI Pro</p>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Unlimited code, faster answer.</p>
+          <button className="btn-neon mt-3 w-full rounded-full px-4 py-2 font-semibold text-white">Upgrade</button>
+        </div>
+        <p className="mt-4 text-center text-xs font-semibold text-slate-500">🇧🇩 Made for Bangladesh</p>
+      </aside>
+
+      {/* Center */}
+      <main className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center justify-between px-5 py-4">
+          <div className="flex items-center gap-2 text-xl font-extrabold">
+            <span className="text-2xl">🐯</span> Tiger <span className="neon-text">AI</span>
+          </div>
+          <nav className="hidden gap-6 text-sm font-medium md:flex">
+            <span className="text-neon-600">Home</span><span>Features</span><span>Docs</span><span>Pricing</span>
+          </nav>
+          <button onClick={toggleDark} aria-label="Dark mode toggle" className="btn-ghost-neon rounded-full border border-purple-200 p-2.5 dark:border-purple-800">
+            {dark ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+        </header>
+
+        <section className="px-5 text-center">
+          <span className="inline-block rounded-full border border-purple-200 bg-white px-4 py-1.5 text-sm font-semibold text-neon-700 dark:border-purple-800 dark:bg-[#171130] dark:text-neon-400">
+            ✨ One AI for Everything — Code • Chat • Create
+          </span>
+          <h1 className="mt-4 text-6xl font-black tracking-tight md:text-7xl">
+            Tiger <span className="neon-text">AI</span> 🐯
+          </h1>
+          <h2 className="mt-2 text-4xl font-black md:text-5xl">
+            Made in <span className="neon-text">Bangladesh</span> 🇧🇩
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl text-slate-500 dark:text-slate-400">
+            Tomar AI coding assistant — code likhbe, review korbe, vul hole thik korbe. Bangla ba English, jeta bolo.
+          </p>
+        </section>
+
+        {/* Chat */}
+        <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 pb-6 pt-6">
+          <div className="flex-1 space-y-4 overflow-y-auto rounded-3xl border border-purple-100 bg-white p-5 shadow-neon/10 dark:border-purple-900/40 dark:bg-[#140f28]">
+            {messages.length === 0 && (
+              <div className="flex h-full flex-col items-center justify-center text-center text-slate-400">
+                <span className="text-4xl">🐯</span>
+                <p className="mt-2 font-semibold">Tiger AI ke kichu bolo</p>
+                <p className="text-sm">Jemon: “Ekta login page banaw” ba “Amar code er bug thik koro”</p>
+              </div>
+            )}
+            {messages.map((m, i) => (
+              <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
+                <div className={
+                  m.role === "user"
+                    ? "max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-md bg-purple-100 px-4 py-3 dark:bg-purple-900/50"
+                    : "max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-bl-md border border-purple-100 px-4 py-3 dark:border-purple-900/40"
+                }>
+                  {m.role === "assistant" && <p className="mb-1 text-xs font-bold text-neon-600">🐯 Tiger AI</p>}
+                  {m.content}
+                </div>
+              </div>
+            ))}
+            {loading && <p className="animate-pulse text-sm font-semibold text-neon-600">Tiger AI vabche…</p>}
+            <div ref={bottomRef} />
+          </div>
+
+          {files.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {files.map((f, i) => (
+                <span key={i} className="flex items-center gap-1 rounded-full bg-purple-100 px-3 py-1 text-xs font-semibold dark:bg-purple-900/50">
+                  {f}
+                  <button onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label="Remove file"><X size={12} /></button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-4 rounded-3xl border border-purple-200 bg-white p-3 dark:border-purple-800 dark:bg-[#140f28]">
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
+              rows={2}
+              placeholder="Tiger AI ke bolo… code banaw, debug koro, bujhiye dao"
+              className="w-full resize-none bg-transparent px-2 py-1 outline-none"
+            />
+            <div className="flex items-center gap-2">
+              <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800">
+                <ImageIcon size={16} /> Image
+                <input type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
+              </label>
+              <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800">
+                <Video size={16} /> Video
+                <input type="file" accept="video/*" multiple className="hidden" onChange={onFiles} />
+              </label>
+              <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800">
+                <Paperclip size={16} /> File
+                <input type="file" multiple className="hidden" onChange={onFiles} />
+              </label>
+              <button onClick={() => send()} disabled={loading} className="btn-neon ml-auto rounded-full p-3 text-white disabled:opacity-50" aria-label="Send">
+                <Send size={18} />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {SUGGESTIONS.map((s) => (
+              <button key={s.label} onClick={() => send(s.label)} className="btn-ghost-neon flex items-center gap-2 rounded-full border border-purple-200 bg-white px-4 py-2 text-sm font-medium dark:border-purple-800 dark:bg-[#140f28]">
+                <s.icon size={16} className="text-neon-600" /> {s.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      {/* Right code panel */}
+      <aside className="hidden w-[26rem] shrink-0 flex-col p-5 xl:flex">
+        <div className="overflow-hidden rounded-3xl border border-purple-100 bg-white shadow-lg dark:border-purple-900/40 dark:bg-[#120d24]">
+          <div className="flex items-center gap-2 border-b border-purple-100 px-4 py-3 dark:border-purple-900/40">
+            <span className="h-3 w-3 rounded-full bg-red-400" />
+            <span className="h-3 w-3 rounded-full bg-yellow-400" />
+            <span className="h-3 w-3 rounded-full bg-green-400" />
+            <span className="ml-2 text-sm font-semibold">tiger-ai.tsx</span>
+            <button className="btn-neon ml-auto flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-white">
+              <Play size={14} /> Run
+            </button>
+          </div>
+          <pre className="overflow-x-auto bg-[#17102e] p-4 text-sm leading-6 text-purple-100">{SAMPLE_CODE}</pre>
+          <div className="p-4 text-sm">
+            <p className="font-bold">🐯 Tiger AI</p>
+            <p className="mt-1 text-slate-500 dark:text-slate-400">
+              Code ekhane dekhabe, review ar fix shoho. API key bosale real code ashbe.
+            </p>
+          </div>
+        </div>
+        <p className="mt-4 text-center text-xs text-slate-400">Secure &amp; Private • Made for Bangladesh 🇧🇩</p>
+      </aside>
+    </div>
+  );
+}
