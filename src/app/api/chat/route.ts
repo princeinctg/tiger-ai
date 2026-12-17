@@ -2,9 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
+function json(body: unknown, init?: { status?: number }) {
+  return NextResponse.json(body, { status: init?.status, headers: CORS });
+}
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: CORS });
+}
+
 const SYSTEM_INSTRUCTION = `You are Tiger AI, a coding assistant Made in Bangladesh.
 Rules:
-- Always reply in Bangla by default (Roman Bangla if the user writes Roman Bangla, Bengali script if the user writes Bengali script). Switch language only when the user writes in another language.
+- Always reply in Bangla by default, in Bengali script (খাঁটি বাংলা) — even if the user writes Roman Bangla/Banglish, still reply in Bengali script, never Banglish. Switch language only when the user writes in another language (for example English).
 - You write code for the user, review their code, and fix errors. Explain simply, step by step.
 - Never invent facts, records, or statistics. If you do not know, say so.
 - When giving code, give complete working code with a short explanation.`;
@@ -17,19 +31,19 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     messages = Array.isArray(body?.messages) ? body.messages : [];
   } catch {
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    return json({ error: "Invalid request" }, { status: 400 });
   }
   const last = [...messages].reverse().find((m) => m.role === "user")?.content?.trim();
-  if (!last) return NextResponse.json({ error: "Message khali" }, { status: 400 });
+  if (!last) return json({ error: "বার্তা খালি" }, { status: 400 });
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     // Honest placeholder — never invent an AI answer.
-    return NextResponse.json({
+    return json({
       reply:
-        "Prince, ekhono API key configure kora hoie nai, tai ami ekhon real answer dite parbo na. " +
-        ".env.local file e GEMINI_API_KEY bosalei Tiger AI kaj shuru korbe. " +
-        "Key kokhono chat e dio na, shudhu .env.local e rakho.",
+        "প্রিন্স, এখনো API key configure করা হয়নি, তাই আমি এখন আসল উত্তর দিতে পারব না। " +
+        "Environment-এ GEMINI_API_KEY বসালেই Tiger AI কাজ শুরু করবে। " +
+        "Key কখনো চ্যাটে দিও না, শুধু Environment-এ রাখো।",
       configured: false,
     });
   }
@@ -53,8 +67,8 @@ export async function POST(req: NextRequest) {
       }
     );
     if (!res.ok) {
-      return NextResponse.json(
-        { error: `AI service error (${res.status}). Ektu pore abar try koro.` },
+      return json(
+        { error: `AI service error (${res.status})। একটু পরে আবার চেষ্টা করো।` },
         { status: 502 }
       );
     }
@@ -62,10 +76,10 @@ export async function POST(req: NextRequest) {
     const reply =
       data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "";
     if (!reply) {
-      return NextResponse.json({ error: "AI khali answer dise, abar try koro." }, { status: 502 });
+      return json({ error: "AI খালি উত্তর দিয়েছে, আবার চেষ্টা করো।" }, { status: 502 });
     }
-    return NextResponse.json({ reply, configured: true });
+    return json({ reply, configured: true });
   } catch {
-    return NextResponse.json({ error: "Network error, abar try koro." }, { status: 502 });
+    return json({ error: "Network error, আবার চেষ্টা করো।" }, { status: 502 });
   }
 }

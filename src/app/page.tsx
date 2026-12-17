@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Plus, Search, Moon, Sun, Send, Image as ImageIcon, Video, Paperclip,
-  Code2, Bug, BookOpen, Zap, Sparkles, Play, X,
+  Code2, Bug, BookOpen, Zap, Sparkles, Play, X, Mic, Volume2, VolumeX, Square,
 } from "lucide-react";
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -38,13 +38,26 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [files, setFiles] = useState<string[]>([]);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [voiceReply, setVoiceReply] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
+  const voiceReplyRef = useRef(false);
 
   useEffect(() => {
     const saved = localStorage.getItem("tiger-theme");
     const isDark = saved === "dark";
     setDark(isDark);
     document.documentElement.classList.toggle("dark", isDark);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+    const onInstall = (e: Event) => { e.preventDefault(); setInstallPrompt(e); };
+    window.addEventListener("beforeinstallprompt", onInstall);
+    return () => window.removeEventListener("beforeinstallprompt", onInstall);
   }, []);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, loading]);
@@ -54,6 +67,82 @@ export default function Home() {
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
     localStorage.setItem("tiger-theme", next ? "dark" : "light");
+  }
+
+  function speak(text: string) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const clean = text
+      .replace(/```[\s\S]*?```/g, " কোডটা পর্দায় দেখো। ")
+      .replace(/[#*_`>]/g, "")
+      .trim();
+    if (!clean) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(clean.slice(0, 1200));
+    utter.lang = "bn-BD";
+    const banglaVoice = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("bn"));
+    if (banglaVoice) utter.voice = banglaVoice;
+    utter.rate = 0.95;
+    utter.onend = () => setSpeaking(false);
+    utter.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utter);
+  }
+
+  function stopSpeaking() {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    setSpeaking(false);
+  }
+
+  function toggleVoiceReply() {
+    const next = !voiceReply;
+    setVoiceReply(next);
+    voiceReplyRef.current = next;
+    if (!next) stopSpeaking();
+  }
+
+  function toggleListening() {
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+    const Recognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!Recognition) {
+      setVoiceError("এই ব্রাউজারে কণ্ঠ শোনা যাচ্ছে না। Chrome বা Edge ব্রাউজারে খুলে চেষ্টা করো।");
+      return;
+    }
+    setVoiceError("");
+    stopSpeaking();
+    const recognition = new Recognition();
+    recognition.lang = "bn-BD";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.onresult = (event: any) => {
+      let transcript = "";
+      let isFinal = false;
+      for (const result of Array.from(event.results) as any[]) {
+        transcript += result[0].transcript;
+        if (result.isFinal) isFinal = true;
+      }
+      setInput(transcript);
+      if (isFinal && transcript.trim()) {
+        setVoiceReply(true);
+        voiceReplyRef.current = true;
+        send(transcript.trim());
+      }
+    };
+    recognition.onerror = (event: any) => {
+      setListening(false);
+      setVoiceError(
+        event.error === "not-allowed"
+          ? "মাইক্রোফোনের অনুমতি দাও, তারপর আবার চেষ্টা করো।"
+          : "কথা শুনতে পারিনি, আবার চেষ্টা করো।"
+      );
+    };
+    recognition.onend = () => setListening(false);
+    recognitionRef.current = recognition;
+    setListening(true);
+    recognition.start();
   }
 
   async function send(text?: string) {
@@ -70,9 +159,13 @@ export default function Home() {
         body: JSON.stringify({ messages: next }),
       });
       const data = await res.json();
-      setMessages([...next, { role: "assistant", content: data.reply || data.error || "Kichu ekta vul hoise." }]);
+      const reply = data.reply || data.error || "কিছু একটা ভুল হয়েছে, আবার চেষ্টা করো।";
+      setMessages([...next, { role: "assistant", content: reply }]);
+      if (voiceReplyRef.current) speak(reply);
     } catch {
-      setMessages([...next, { role: "assistant", content: "Network error, abar try koro." }]);
+      const reply = "যোগাযোগে সমস্যা হয়েছে, আবার চেষ্টা করো।";
+      setMessages([...next, { role: "assistant", content: reply }]);
+      if (voiceReplyRef.current) speak(reply);
     } finally {
       setLoading(false);
     }
@@ -121,9 +214,19 @@ export default function Home() {
           <nav className="hidden gap-6 text-sm font-medium md:flex">
             <span className="text-neon-600">Home</span><span>Features</span><span>Docs</span><span>Pricing</span>
           </nav>
-          <button onClick={toggleDark} aria-label="Dark mode toggle" className="btn-ghost-neon rounded-full border border-purple-200 p-2.5 dark:border-purple-800">
-            {dark ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
+          <div className="flex items-center gap-2">
+            {installPrompt && (
+              <button
+                onClick={async () => { installPrompt.prompt(); await installPrompt.userChoice; setInstallPrompt(null); }}
+                className="btn-neon rounded-full px-4 py-2 text-sm font-semibold text-white"
+              >
+                অ্যাপ বসাও
+              </button>
+            )}
+            <button onClick={toggleDark} aria-label="Dark mode toggle" className="btn-ghost-neon rounded-full border border-purple-200 p-2.5 dark:border-purple-800">
+              {dark ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+          </div>
         </header>
 
         <section className="px-5 text-center">
@@ -158,7 +261,14 @@ export default function Home() {
                     ? "max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-md bg-purple-100 px-4 py-3 dark:bg-purple-900/50"
                     : "max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-bl-md border border-purple-100 px-4 py-3 dark:border-purple-900/40"
                 }>
-                  {m.role === "assistant" && <p className="mb-1 text-xs font-bold text-neon-600">🐯 Tiger AI</p>}
+                  {m.role === "assistant" && (
+                    <p className="mb-1 flex items-center gap-2 text-xs font-bold text-neon-600">
+                      🐯 Tiger AI
+                      <button onClick={() => (speaking ? stopSpeaking() : speak(m.content))} aria-label="উত্তর শোনো" className="btn-ghost-neon rounded-full border border-purple-200 p-1 dark:border-purple-800">
+                        {speaking ? <Square size={12} /> : <Volume2 size={12} />}
+                      </button>
+                    </p>
+                  )}
                   {m.content}
                 </div>
               </div>
@@ -184,10 +294,10 @@ export default function Home() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
               rows={2}
-              placeholder="Tiger AI ke bolo… code banaw, debug koro, bujhiye dao"
+              placeholder="টাইগার এআইকে বলো… কোড বানাও, ভুল ঠিক করো, বুঝিয়ে দাও"
               className="w-full resize-none bg-transparent px-2 py-1 outline-none"
             />
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <label className="btn-ghost-neon flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800">
                 <ImageIcon size={16} /> Image
                 <input type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
@@ -200,10 +310,31 @@ export default function Home() {
                 <Paperclip size={16} /> File
                 <input type="file" multiple className="hidden" onChange={onFiles} />
               </label>
+              <button
+                onClick={toggleListening}
+                className={listening ? "btn-neon flex animate-pulse items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-white" : "btn-ghost-neon flex items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800"}
+                aria-label="কথা বলো"
+              >
+                <Mic size={16} /> {listening ? "শুনছি… থামাতে চাপ দাও" : "কথা বলো"}
+              </button>
+              <button
+                onClick={toggleVoiceReply}
+                className="btn-ghost-neon flex items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800"
+                aria-label="কণ্ঠে উত্তর"
+              >
+                {voiceReply ? <Volume2 size={16} /> : <VolumeX size={16} />}
+                {voiceReply ? "কণ্ঠে উত্তর চালু" : "কণ্ঠে উত্তর বন্ধ"}
+              </button>
+              {speaking && (
+                <button onClick={stopSpeaking} className="btn-ghost-neon flex items-center gap-1.5 rounded-full border border-purple-200 px-3 py-1.5 text-sm font-medium dark:border-purple-800" aria-label="বলা থামাও">
+                  <Square size={14} /> বলা থামাও
+                </button>
+              )}
               <button onClick={() => send()} disabled={loading} className="btn-neon ml-auto rounded-full p-3 text-white disabled:opacity-50" aria-label="Send">
                 <Send size={18} />
               </button>
             </div>
+            {voiceError && <p className="px-2 pt-2 text-sm font-medium text-red-500">{voiceError}</p>}
           </div>
 
           <div className="mt-4 flex flex-wrap justify-center gap-2">
