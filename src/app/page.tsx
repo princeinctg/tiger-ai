@@ -139,6 +139,31 @@ export default function Home() {
   const [showTools, setShowTools] = useState(false);
   const [showIdeas, setShowIdeas] = useState(false);
   const [showAppHelp, setShowAppHelp] = useState(false);
+  const [showConnect, setShowConnect] = useState(false);
+  const [connectMsg, setConnectMsg] = useState<Record<string, string>>({});
+  const [connectTokens, setConnectTokens] = useState<Record<string, string>>({});
+  async function connectService(service: string) {
+    const token = (connectTokens[service] || "").trim();
+    if (!token) { setConnectMsg({ ...connectMsg, [service]: "আগে চাবি বসাও" }); return; }
+    setConnectMsg({ ...connectMsg, [service]: "যাচাই করছি…" });
+    try {
+      const res = await fetch("/api/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ service, token }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        localStorage.setItem(`tiger-token-${service}`, token);
+        setDeployTokens((prev: any) => ({ ...prev, [service]: token }));
+        setConnectMsg({ ...connectMsg, [service]: "✅ যুক্ত হয়ে গেছে!" });
+      } else {
+        setConnectMsg({ ...connectMsg, [service]: data.error || "হয়নি" });
+      }
+    } catch {
+      setConnectMsg({ ...connectMsg, [service]: "যোগাযোগে সমস্যা" });
+    }
+  }
   async function downloadApp() {
     if (installPrompt) {
       installPrompt.prompt();
@@ -683,6 +708,7 @@ export default function Home() {
         {showMenu && (
           <div className="mx-5 mb-2 space-y-1 rounded-3xl border border-orange-100 bg-white p-3 shadow-lg dark:border-orange-900/40 dark:bg-[#1c1207] lg:hidden">
             <button onClick={() => { setShowMenu(false); startLiveCall(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🐯📞 লাইভ কথা বলো</button>
+            <button onClick={() => { setShowMenu(false); setShowConnect(true); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🔌 সেবা যুক্ত করো</button>
             <button onClick={() => { setShowMenu(false); openKeys(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🔑 API চাবি</button>
             <button onClick={() => { setShowMenu(false); setShowHistory(true); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🗂️ আগের কথা</button>
             {installPrompt && (
@@ -966,6 +992,41 @@ export default function Home() {
               ৩. <b>Install / Add</b> চাপ দিলেই ফোনে Tiger AI অ্যাপ বসে যাবে
             </p>
             <button onClick={() => setShowAppHelp(false)} className="btn-neon mt-5 rounded-full px-6 py-2.5 font-bold text-white">বুঝেছি</button>
+          </div>
+        </div>
+      )}
+      {showConnect && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" onClick={() => setShowConnect(false)}>
+          <div className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-3xl bg-white p-6 dark:bg-[#1c1207]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-black">🔌 সেবা যুক্ত করো</h2>
+              <button onClick={() => setShowConnect(false)} aria-label="বন্ধ করো"><X size={20} /></button>
+            </div>
+            <p className="mt-2 text-sm text-slate-500">GitHub, Vercel-এর মতো সেবা যুক্ত করলে Tiger AI তোমার হয়ে ওয়েবসাইট তুলতে ও লাইভ করতে পারবে। চাবি শুধু তোমার ফোনেই থাকবে।</p>
+            <div className="mt-4 space-y-3">
+              {(
+                [
+                  ["github", "🐙 GitHub", "https://github.com/settings/tokens/new"],
+                  ["vercel", "▲ Vercel", "https://vercel.com/account/settings/tokens"],
+                  ["netlify", "◆ Netlify", "https://app.netlify.com/user/applications"],
+                  ["render", "🎨 Render", "https://dashboard.render.com/u/settings#api-keys"],
+                  ["stripe", "💳 Stripe", "https://dashboard.stripe.com/apikeys"],
+                  ["supabase", "⚡ Supabase", "https://supabase.com/dashboard/account/tokens"],
+                ] as const
+              ).map(([key, label, link]) => (
+                <div key={key} className="rounded-2xl border border-orange-100 p-3 dark:border-orange-900/40">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold">{label}</span>
+                    <a href={link} target="_blank" rel="noreferrer" className="text-sm font-semibold text-neon-700 underline dark:text-neon-400">চাবি বানাও</a>
+                  </div>
+                  <div className="mt-2 flex gap-2">
+                    <input type="password" value={connectTokens[key] || ""} onChange={(e) => setConnectTokens({ ...connectTokens, [key]: e.target.value })} placeholder="চাবি বসাও" className="min-w-0 flex-1 rounded-2xl border border-orange-200 px-3 py-2 text-sm outline-none focus:border-orange-400 dark:border-orange-800 dark:bg-[#1a1206]" />
+                    <button onClick={() => connectService(key)} className="btn-neon rounded-full px-4 py-2 text-sm font-semibold text-white">যুক্ত করো</button>
+                  </div>
+                  {connectMsg[key] && <p className="mt-1 text-sm font-medium">{connectMsg[key]}</p>}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
