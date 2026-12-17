@@ -12,7 +12,7 @@ type Msg = { role: "user" | "assistant"; content: string; image?: string };
 type Chat = { id: string; title: string; messages: Msg[]; updated: number };
 type Attachment = {
   name: string;
-  kind: "image" | "text" | "video";
+  kind: "image" | "text" | "video" | "pdf";
   mimeType: string;
   data?: string; // base64, images only
   text?: string; // text/code files only
@@ -107,6 +107,11 @@ export default function Home() {
   const [research, setResearch] = useState(false);
   const [liveCall, setLiveCall] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [showDeploy, setShowDeploy] = useState(false);
+  const [deployName, setDeployName] = useState("tiger-ai-site");
+  const [deployTokens, setDeployTokens] = useState({ github: "", vercel: "", netlify: "" });
+  const [deployMsg, setDeployMsg] = useState("");
+  const [deploying, setDeploying] = useState("");
   const liveCallRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -145,6 +150,11 @@ export default function Home() {
   }, [userId]);
 
   useEffect(() => {
+    setDeployTokens({
+      github: localStorage.getItem("tiger-token-github") || "",
+      vercel: localStorage.getItem("tiger-token-vercel") || "",
+      netlify: localStorage.getItem("tiger-token-netlify") || "",
+    });
     const saved = localStorage.getItem("tiger-theme");
     const isDark = saved === "dark";
     setDark(isDark);
@@ -482,6 +492,31 @@ export default function Home() {
     URL.revokeObjectURL(url);
   }
 
+  async function deploySite(action: "github" | "vercel" | "netlify") {
+    if (!isHtml) return;
+    const token = deployTokens[action].trim();
+    if (!token) {
+      setDeployMsg("আগে ওই সেবার চাবিটা বসাও। চাবি শুধু তোমার ফোনেই থাকবে।");
+      return;
+    }
+    try { localStorage.setItem(`tiger-token-${action}`, token); } catch {}
+    setDeploying(action);
+    setDeployMsg("তুলছি, একটু দাঁড়াও…");
+    try {
+      const res = await fetch("/api/deploy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, token, name: deployName, html: previewHtml }),
+      });
+      const data = await res.json();
+      setDeployMsg(data.error || `${data.message} ${data.url || ""}`);
+    } catch {
+      setDeployMsg("যোগাযোগে সমস্যা, আবার চেষ্টা করো।");
+    } finally {
+      setDeploying("");
+    }
+  }
+
   function openPreviewBig() {
     const url = URL.createObjectURL(new Blob([previewHtml], { type: "text/html" }));
     window.open(url, "_blank");
@@ -635,12 +670,46 @@ export default function Home() {
                     <Download size={14} /> নামিয়ে নাও
                   </button>
                   {isHtml && (
+                    <button onClick={() => setShowDeploy(!showDeploy)} className="btn-neon flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-white">
+                      🚀 লাইভ করো
+                    </button>
+                  )}
+                  {isHtml && (
                     <button onClick={openPreviewBig} className="btn-ghost-neon flex items-center gap-1 rounded-full border border-orange-200 px-3 py-1 text-sm font-medium dark:border-orange-800">
                       <ExternalLink size={14} /> বড় করে দেখো
                     </button>
                   )}
                 </div>
               </div>
+              {showDeploy && isHtml && (
+                <div className="space-y-3 border-b border-orange-100 px-4 py-4 dark:border-orange-900/40">
+                  <p className="font-bold">🚀 ওয়েবসাইটটা লাইভ করো</p>
+                  <input value={deployName} onChange={(e) => setDeployName(e.target.value)} placeholder="ওয়েবসাইটের নাম (ইংরেজিতে)" className="w-full rounded-2xl border border-orange-200 bg-white px-4 py-2.5 outline-none focus:border-orange-400 dark:border-orange-800 dark:bg-[#1a1206]" />
+                  {(
+                    [
+                      ["github", "GitHub চাবি", "GitHub-এ তোলো", "https://github.com/settings/tokens/new"],
+                      ["vercel", "Vercel চাবি", "Vercel-এ লাইভ করো", "https://vercel.com/account/settings/tokens"],
+                      ["netlify", "Netlify চাবি", "Netlify-তে লাইভ করো", "https://app.netlify.com/user/applications"],
+                    ] as const
+                  ).map(([key, label, btn, link]) => (
+                    <div key={key} className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="password"
+                        value={deployTokens[key]}
+                        onChange={(e) => setDeployTokens({ ...deployTokens, [key]: e.target.value })}
+                        placeholder={label}
+                        className="min-w-40 flex-1 rounded-2xl border border-orange-200 bg-white px-4 py-2.5 outline-none focus:border-orange-400 dark:border-orange-800 dark:bg-[#1a1206]"
+                      />
+                      <button onClick={() => deploySite(key)} disabled={!!deploying} className="btn-neon rounded-full px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+                        {deploying === key ? "তুলছি…" : btn}
+                      </button>
+                      <a href={link} target="_blank" rel="noreferrer" className="text-sm font-semibold text-neon-700 underline dark:text-neon-400">চাবি বানাও</a>
+                    </div>
+                  ))}
+                  <p className="text-xs text-slate-500">চাবি শুধু তোমার এই ফোন/ব্রাউজারেই জমা থাকবে, কারো কাছে যাবে না।</p>
+                  {deployMsg && <p className="rounded-2xl bg-orange-50 px-4 py-3 text-sm font-medium dark:bg-orange-950/40">{deployMsg}</p>}
+                </div>
+              )}
               {panelTab === "preview" ? (
                 isHtml ? (
                   <iframe title="ওয়েবসাইটের ঝলক" sandbox="allow-scripts" srcDoc={previewHtml} className="h-[26rem] w-full bg-white" />
