@@ -624,7 +624,13 @@ export default function Home() {
             ✨ One AI for Everything — Code • Chat • Create
           </span>
           <h1 className="mt-4 text-6xl font-black tracking-tight md:text-7xl">
-            Tiger <span className="neon-text">AI</span> 🐯
+            Tiger <span className="neon-text">AI</span>{" "}
+            <span className="relative inline-block">
+              <span className={loading ? "tiger-work" : "tiger-hop"}>🐯</span>
+              <span className="tiger-bubble absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-orange-500 px-3 py-1 text-xs font-bold text-white shadow-lg">
+                {loading ? "কাজ করতেছি…" : speaking ? "বলতেছি…" : listening ? "শুনতেছি…" : "আমি টাইগার!"}
+              </span>
+            </span>
           </h1>
           <h2 className="mt-2 text-4xl font-black md:text-5xl">
             Made in <span className="neon-text">Bangladesh</span> 🇧🇩
@@ -675,7 +681,17 @@ export default function Home() {
                 </div>
               </div>
             ))}
-            {loading && <p className="animate-pulse text-sm font-semibold text-neon-600">Tiger AI vabche…</p>}
+            {loading && (
+              <div className="flex items-end gap-3">
+                <span className="flex flex-col items-center">
+                  <span className="tiger-work text-5xl">🐯</span>
+                  <span className="tiger-shadow mt-1 h-2 w-10 rounded-full bg-orange-900/40" />
+                </span>
+                <span className="tiger-bubble rounded-3xl rounded-bl-md bg-orange-100 px-4 py-2 font-bold text-orange-700 dark:bg-orange-950/60 dark:text-orange-300">
+                  কাজ করতেছি…
+                </span>
+              </div>
+            )}
             <div ref={bottomRef} />
           </div>
 
