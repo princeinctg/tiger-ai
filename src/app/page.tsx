@@ -5,7 +5,7 @@ import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import {
   Plus, Search, Moon, Sun, Send, Image as ImageIcon, Video, Paperclip,
-  Code2, Bug, BookOpen, Zap, Sparkles, Play, X, Mic, Volume2, VolumeX, Square, Eye, ExternalLink, Download, Globe,
+  Code2, Bug, BookOpen, Zap, Sparkles, Play, X, Menu, Mic, Volume2, VolumeX, Square, Eye, ExternalLink, Download, Globe,
 } from "lucide-react";
 
 type Msg = { role: "user" | "assistant"; content: string; image?: string };
@@ -106,6 +106,7 @@ export default function Home() {
   const [panelTab, setPanelTab] = useState<"preview" | "code">("preview");
   const [research, setResearch] = useState(false);
   const [liveCall, setLiveCall] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
   const liveCallRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -479,20 +480,38 @@ export default function Home() {
             ) : (
               <a href="/login" className="btn-neon rounded-full px-4 py-2 text-sm font-semibold text-white">ঢোকো</a>
             )}
-            <button onClick={() => setShowHistory(true)} className="btn-ghost-neon rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold dark:border-orange-800 lg:hidden">আগের কথা</button>
+            <button onClick={() => setShowHistory(true)} className="btn-ghost-neon hidden rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold dark:border-orange-800 sm:block lg:hidden">আগের কথা</button>
             {installPrompt && (
               <button
                 onClick={async () => { installPrompt.prompt(); await installPrompt.userChoice; setInstallPrompt(null); }}
-                className="btn-neon rounded-full px-4 py-2 text-sm font-semibold text-white"
+                className="btn-neon hidden rounded-full px-4 py-2 text-sm font-semibold text-white sm:block"
               >
                 অ্যাপ বসাও
               </button>
             )}
-            <button onClick={toggleDark} aria-label="Dark mode toggle" className="btn-ghost-neon rounded-full border border-orange-200 p-2.5 dark:border-orange-800">
+            <button onClick={toggleDark} aria-label="Dark mode toggle" className="btn-ghost-neon hidden rounded-full border border-orange-200 p-2.5 dark:border-orange-800 sm:block">
               {dark ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+            <button onClick={() => setShowMenu(!showMenu)} aria-label="মেনু" className="btn-ghost-neon rounded-full border border-orange-200 p-2.5 dark:border-orange-800 lg:hidden">
+              {showMenu ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </header>
+        {showMenu && (
+          <div className="mx-5 mb-2 space-y-1 rounded-3xl border border-orange-100 bg-white p-3 shadow-lg dark:border-orange-900/40 dark:bg-[#1c1207] lg:hidden">
+            <button onClick={() => { setShowMenu(false); startLiveCall(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">📞 লাইভ কথা বলো</button>
+            <button onClick={() => { setShowMenu(false); setShowHistory(true); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🗂️ আগের কথা</button>
+            {installPrompt && (
+              <button onClick={async () => { setShowMenu(false); installPrompt.prompt(); await installPrompt.userChoice; setInstallPrompt(null); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">📱 অ্যাপ বসাও</button>
+            )}
+            <button onClick={() => { toggleDark(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">{dark ? "☀️ আলো করো" : "🌙 অন্ধকার করো"}</button>
+            {session?.user ? (
+              <button onClick={() => { setShowMenu(false); authClient.signOut(); }} className="block w-full rounded-2xl px-4 py-3 text-left font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🚪 বের হও ({session.user.name})</button>
+            ) : (
+              <a href="/login" className="block rounded-2xl px-4 py-3 font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/40">🔑 ঢোকো / হিসাব খোলো</a>
+            )}
+          </div>
+        )}
 
         <section className="px-5 text-center">
           <span className="inline-block rounded-full border border-orange-200 bg-white px-4 py-1.5 text-sm font-semibold text-neon-700 dark:border-orange-800 dark:bg-[#241708] dark:text-neon-400">
