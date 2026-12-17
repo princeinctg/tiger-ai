@@ -16,12 +16,12 @@ const googleId = process.env.GOOGLE_CLIENT_ID;
 const googleSecret = process.env.GOOGLE_CLIENT_SECRET;
 
 async function sendOtpEmail(email: string, otp: string) {
-  const subject = "Tiger AI — তোমার যাচাই কোড";
+  const subject = `Tiger AI কোড: ${otp}`;
   const html = `<div style="font-family:sans-serif;padding:24px">
     <h2>🐯 Tiger AI</h2>
     <p>তোমার যাচাই কোড হলো:</p>
     <p style="font-size:32px;font-weight:800;letter-spacing:6px;color:#ea580c">${otp}</p>
-    <p>কোডটা ৫ মিনিটের মধ্যে বসাও। তুমি না চাইলে এই ইমেইল উপেক্ষা করো।</p>
+    <p>কোডটায় চাপ দিয়ে ধরে রাখলেই কপি হবে। কোডটা ৫ মিনিটের মধ্যে বসাও। তুমি না চাইলে এই ইমেইল উপেক্ষা করো।</p>
     <p>Developer: Md Ifti Araf Prince 🇧🇩</p></div>`;
   const from = process.env.EMAIL_FROM || "Tiger AI <onboarding@resend.dev>";
 

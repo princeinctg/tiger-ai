@@ -177,7 +177,7 @@ export default function LoginPage() {
         {mode === "totp" ? (
           <form onSubmit={totpVerify} className="space-y-3">
             <p className="text-center text-sm text-slate-500">🔐 Google Authenticator অ্যাপের ৬ সংখ্যার কোডটা বসাও</p>
-            <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="৬ সংখ্যার কোড" className={`${inputCls} text-center text-2xl font-black tracking-[0.4em]`} required />
+            <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="৬ সংখ্যার কোড" className={`${inputCls} text-center text-2xl font-black tracking-[0.4em]`} required />
             <button disabled={busy || otp.length !== 6} className="btn-neon w-full rounded-full px-4 py-3 font-bold text-white disabled:opacity-50">
               {busy ? "দেখছি…" : "কোড বসিয়ে ঢোকো"}
             </button>
@@ -194,7 +194,7 @@ export default function LoginPage() {
         ) : mode === "code-verify" ? (
           <form onSubmit={codeVerify} className="space-y-3">
             <p className="text-center text-sm text-slate-500">{email} — এই ইমেইলে যাওয়া কোডটা বসাও</p>
-            <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="৬ সংখ্যার কোড" className={`${inputCls} text-center text-2xl font-black tracking-[0.4em]`} required />
+            <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="৬ সংখ্যার কোড" className={`${inputCls} text-center text-2xl font-black tracking-[0.4em]`} required />
             <button disabled={busy || otp.length !== 6} className="btn-neon w-full rounded-full px-4 py-3 font-bold text-white disabled:opacity-50">
               {busy ? "দেখছি…" : "কোড বসিয়ে ঢোকো"}
             </button>
@@ -211,7 +211,7 @@ export default function LoginPage() {
         ) : mode === "reset" ? (
           <form onSubmit={reset} className="space-y-3">
             <p className="text-center text-sm text-slate-500">{email} — এই ইমেইলে যাওয়া কোডটা বসাও</p>
-            <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="৬ সংখ্যার কোড" className={`${inputCls} text-center text-2xl font-black tracking-[0.4em]`} required />
+            <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="৬ সংখ্যার কোড" className={`${inputCls} text-center text-2xl font-black tracking-[0.4em]`} required />
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="নতুন গোপন শব্দ (কমপক্ষে ৬ অক্ষর)" className={inputCls} required minLength={6} />
             <button disabled={busy || otp.length !== 6} className="btn-neon w-full rounded-full px-4 py-3 font-bold text-white disabled:opacity-50">
               {busy ? "বদলাচ্ছি…" : "নতুন গোপন শব্দ বসাও"}
@@ -220,7 +220,7 @@ export default function LoginPage() {
         ) : mode === "otp" ? (
           <form onSubmit={verifyOtp} className="space-y-3">
             <p className="text-center text-sm text-slate-500">{email} — এই ইমেইলে যাওয়া কোডটা বসাও</p>
-            <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="৬ সংখ্যার কোড" className={`${inputCls} text-center text-2xl font-black tracking-[0.4em]`} required />
+            <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="৬ সংখ্যার কোড" className={`${inputCls} text-center text-2xl font-black tracking-[0.4em]`} required />
             <button disabled={busy || otp.length !== 6} className="btn-neon w-full rounded-full px-4 py-3 font-bold text-white disabled:opacity-50">
               {busy ? "দেখছি…" : "কোড বসিয়ে হিসাব চালু করো"}
             </button>
