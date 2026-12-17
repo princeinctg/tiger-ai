@@ -26,10 +26,10 @@ const HISTORY = [
 ];
 
 const SUGGESTIONS = [
-  { icon: Code2, label: "Website banaw" },
-  { icon: Bug, label: "Amar code debug koro" },
-  { icon: BookOpen, label: "Code bujhiye dao" },
-  { icon: Zap, label: "API banaw auth shoho" },
+  { icon: Code2, label: "ওয়েবসাইট বানাও" },
+  { icon: Bug, label: "আমার কোডের ভুল ঠিক করো" },
+  { icon: BookOpen, label: "কোড বুঝিয়ে দাও" },
+  { icon: Zap, label: "লগইনসহ এপিআই বানাও" },
 ];
 
 const SAMPLE_CODE = `// Tiger AI code panel
@@ -660,7 +660,7 @@ export default function Home() {
 
         <section className="px-5 text-center">
           <span className="inline-block rounded-full border border-orange-200 bg-white px-4 py-1.5 text-sm font-semibold text-neon-700 dark:border-orange-800 dark:bg-[#241708] dark:text-neon-400">
-            ✨ One AI for Everything — Code • Chat • Create
+            ✨ সব কাজের জন্য একটাই এআই — কোড • কথা • তৈরি
           </span>
           <h1 className="mt-4 text-6xl font-black tracking-tight md:text-7xl">
             Tiger <span className="neon-text">AI</span>{" "}
@@ -670,7 +670,7 @@ export default function Home() {
             Made in <span className="neon-text">Bangladesh</span> 🇧🇩
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-slate-500 dark:text-slate-400">
-            Tomar AI coding assistant — code likhbe, review korbe, vul hole thik korbe. Bangla ba English, jeta bolo.
+            তোমার এআই কোডিং সহকারী — কোড লিখবে, দেখবে, ভুল হলে ঠিক করবে। বাংলা বা ইংরেজি, যেটা বলো।
           </p>
           <p className="mt-2 text-sm font-bold text-neon-700 dark:text-neon-400">
             Developer: Md Ifti Araf Prince
@@ -683,8 +683,8 @@ export default function Home() {
             {messages.length === 0 && (
               <div className="flex h-full flex-col items-center justify-center text-center text-slate-400">
                 <span className="text-4xl">🐯</span>
-                <p className="mt-2 font-semibold">Tiger AI ke kichu bolo</p>
-                <p className="text-sm">Jemon: “Ekta login page banaw” ba “Amar code er bug thik koro”</p>
+                <p className="mt-2 font-semibold">টাইগার এআইকে কিছু বলো</p>
+                <p className="text-sm">যেমন: “একটা লগইন পাতা বানাও” বা “আমার কোডের ভুল ঠিক করো”</p>
               </div>
             )}
             {messages.map((m, i) => (
